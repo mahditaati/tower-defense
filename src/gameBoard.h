@@ -8,21 +8,30 @@ using namespace sf;
 class gameBoard
 {
 private:
-    int gridWidth;
-    int gridHeight;
-    int tileSize;
-    RenderWindow *gameWindow;
+    int tile_size;
     vector<vector<int>> grid;
-    Texture deployAreaTexture, moveAreaTexture;
-    map<int, Texture *> mapTexture;
+    RenderWindow *game_window;
+    int grid_width, grid_height;
+    vector<Sprite> header_tiles, right_side_tiles;
+    map<int, Texture *> map_texture;
+    Texture deploy_area_texture, move_area_texture, header_texture, right_panel_texture;
+
 public:
     gameBoard();
     ~gameBoard();
     void initializeBoard();
     void createWindow();
     void drawWindow();
-    vector<vector<int>> readGridFromFile(string FileAdress);
+    void createMapTexture();
+    void calculateTileSize();
+    void setRightSideSprite();
+    void createHeader();
+    vector<vector<int>> readGridFromFile(string file_address);
     RenderWindow *getGameWindow();
+    Vector2i getStartPoint();
+    Vector2i getFinishPoint();
+    vector<Vector2i> findThePath(Vector2i current, Vector2i finish);
+
 };
 
 #endif
