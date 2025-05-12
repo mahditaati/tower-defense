@@ -25,13 +25,16 @@ private:
 
 protected:
     shared_ptr<gameBoard> board;
+    vector<Vector2i> path;
 
 public:
-    attackers(shared_ptr<gameBoard> board);
+    attackers(shared_ptr<gameBoard> board, vector<Vector2i> drone_path);
     void setupAttackWave();
-    void createNormalDrone(); // create it shared
-    void createLvl2Drone();
+    void createNormalDrone(int wave_index); // create it shared
+    void createLvl2Drone(int wave_index);
+    void getPathFromBoard();
     void pauseForSeconds(int seconds);
+    void updateDronesPosition(float time);
 };
 
 class drone : public attackers
@@ -40,20 +43,23 @@ protected:
     int x, y;
     int v_x_, v_y_;
     int health, takedown_reward;
-    Texture baloon_template;
+    Texture drone_template;
     shared_ptr<gameBoard> game_board;
 
 public:
+    void setDronePosition(float dt);
+    drone(int x_, int y_, int v_x, int v_y, shared_ptr<gameBoard> board, vector<Vector2i> path);
     void openTemplate();
     void freeze();
     void move();
+    void setVelocity(int v, char ch);
 };
 
 class normalDrone : public drone
 {
 private:
 public:
-    normalDrone();
+    normalDrone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path);
     void destroy();
 };
 
@@ -61,7 +67,7 @@ class lvl2Drone : public drone
 {
 private:
 public:
-    lvl2Drone();
+    lvl2Drone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path);
     void destroy();
 };
 
