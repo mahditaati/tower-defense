@@ -1,38 +1,24 @@
-# Makefile for the game
-
-# Compiler
 CXX = g++
+CXXFLAGS = -Wall -std=c++17 # Or your preferred C++ standard
+SFML_FLAGS = -lsfml-graphics -lsfml-window -lsfml-system
 
-# Compiler flags
-CXXFLAGS = -Wall -std=c++20 # Add -g for debugging if needed
+EXECUTABLE = game
 
-# Source files
-SRCS = main.cpp gameBoard.cpp # attack.cpp defence.cpp # Add attack.cpp and defence.cpp
-# Header files
-HDRS = main.h gameBoard.h general.h # attack.h defence.h # Add attack.h and defence.h
+SOURCES = main.cpp gameBoard.cpp topLevel.cpp attack.cpp
+HEADERS = attack.h waveConfigs.h topLevel.h gameBoard.h general.h main.h #defence.h 
 
-# Executable name
-TARGET = game
+OBJECTS = $(SOURCES:.cpp=.o)
 
-# Object files
-OBJS = $(SRCS:.cpp=.o)
+all: $(EXECUTABLE)
 
-# SFML settings (adjust these based on your system)
-SFML_LIBS = -lsfml-graphics -lsfml-window -lsfml-system # Add other SFML modules if needed
+$(EXECUTABLE): $(OBJECTS)
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(SFML_FLAGS)
 
-# Default rule: Build the executable
-$(TARGET): $(OBJS)
-	$(CXX) $(CXXFLAGS) -o $(TARGET) $(OBJS) $(SFML_FLAGS)
-
-# Rule for compiling object files (.o) from source files (.cpp)
-%.o: %.cpp $(HDRS)
+%.o: %.cpp $(HEADERS) # Headers are dependencies for object files
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-# Clean rule: Remove object files and the executable
 clean:
-	rm -f $(OBJS) $(TARGET)
+	rm -f $(EXECUTABLE) $(OBJECTS)
 
-# Phony targets: Not actual files, but commands
-.PHONY: all clean
-
-all: $(TARGET)
+run: $(EXECUTABLE)
+	./$(EXECUTABLE)
