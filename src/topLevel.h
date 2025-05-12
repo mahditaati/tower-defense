@@ -15,7 +15,7 @@ private:
 public:
     topLevel();
     gameBoard getGameBoard();
-    void exitGame();
+    void runGame();
     void game();
 };
 

@@ -35,6 +35,7 @@ public:
     void getPathFromBoard();
     void pauseForSeconds(int seconds);
     void updateDronesPosition(float time);
+    void drawDrones();
 };
 
 class drone : public attackers
@@ -43,11 +44,13 @@ protected:
     int x, y;
     int v_x_, v_y_;
     int health, takedown_reward;
-    Texture drone_template;
+    Texture drone_texture;
     shared_ptr<gameBoard> game_board;
 
 public:
     void setDronePosition(float dt);
+    Texture getDroneTexture();
+    Vector2f getDronePosition();
     drone(int x_, int y_, int v_x, int v_y, shared_ptr<gameBoard> board, vector<Vector2i> path);
     void openTemplate();
     void freeze();

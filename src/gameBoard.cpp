@@ -18,26 +18,31 @@ gameBoard::~gameBoard()
     }
 }
 
-RenderWindow *gameBoard::getGameWindow() { return game_window; }
+RenderWindow &gameBoard::getGameWindow() { return *game_window; }
 
 void gameBoard::createHeader()
 {
     int textureWidth = header_texture.getSize().x;
     int textureHeight = header_texture.getSize().y;
-    int startX = (textureWidth / 2) - ((grid_width + RIGHT_SIDE_PANEL_WIDTH) * tile_size / 2);
-    int startY = (textureHeight / 2) - (HEADER_HEIGHT * tile_size / 2);
-    for (unsigned int y = 0; y < HEADER_HEIGHT; ++y)
-    {
-        for (unsigned int x = 0; x < static_cast<unsigned int>(grid_width + RIGHT_SIDE_PANEL_WIDTH); ++x)
-        {
-            Sprite tile_sprite;
-            tile_sprite.setTexture(header_texture);
-            IntRect texture_rect(startX + x * tile_size, startY + y * tile_size, tile_size, tile_size);
-            tile_sprite.setTextureRect(texture_rect);
-            tile_sprite.setPosition(static_cast<float>(x * tile_size), static_cast<float>(y * tile_size));
-            header_tiles.push_back(tile_sprite);
-        }
-    }
+    // int startX = (textureWidth / 2) - ((grid_width + RIGHT_SIDE_PANEL_WIDTH) * tile_size / 2);
+    // int startY = (textureHeight / 2) - (HEADER_HEIGHT * tile_size / 2);
+    Sprite tile_sprite;
+    tile_sprite.setTexture(header_texture);
+    tile_sprite.setScale(static_cast<float>(tile_size) * (grid_width + RIGHT_SIDE_PANEL_WIDTH) / textureWidth, static_cast<float>(tile_size) * ( HEADER_HEIGHT) / textureHeight);
+    tile_sprite.setPosition(0,0);
+    header_tiles.push_back(tile_sprite);
+    // for (unsigned int y = 0; y < HEADER_HEIGHT; ++y)
+    // {
+    //     for (unsigned int x = 0; x < static_cast<unsigned int>(grid_width + RIGHT_SIDE_PANEL_WIDTH); ++x)
+    //     {
+    //         Sprite tile_sprite;
+    //         tile_sprite.setTexture(header_texture);
+    //         IntRect texture_rect(startX + x * tile_size, startY + y * tile_size, tile_size, tile_size);
+    //         tile_sprite.setTextureRect(texture_rect);
+    //         tile_sprite.setPosition(static_cast<float>(x * tile_size), static_cast<float>(y * tile_size));
+    //         header_tiles.push_back(tile_sprite);
+    //     }
+    // }
 }
 
 void gameBoard::setRightSideSprite()
@@ -58,6 +63,10 @@ void gameBoard::setRightSideSprite()
             right_side_tiles.push_back(tile_sprite);
         }
     }
+}
+
+int gameBoard::getTileSize(){
+    return tile_size;
 }
 
 void gameBoard::initializeBoard()
@@ -107,7 +116,8 @@ void gameBoard::drawWindow()
 {
     for (auto &tile : header_tiles)
         game_window->draw(tile);
-
+    for (auto &tile : right_side_tiles)
+        game_window->draw(tile);
     for (int y = 0; y < grid_height; ++y)
     {
         for (int x = 0; x < grid_width; ++x)
@@ -115,12 +125,12 @@ void gameBoard::drawWindow()
             int tileId = grid[y][x];
             Texture *texture = map_texture[tileId];
             Sprite tile_sprite(*texture);
+            tile_sprite.setTextureRect(IntRect(0, 0, texture->getSize().x, texture->getSize().y));
+            tile_sprite.setScale(static_cast<float>(tile_size) / texture->getSize().x, static_cast<float>(tile_size) / texture->getSize().y); // edited from the file in github might not work as expected
             tile_sprite.setPosition(x * tile_size, (y + HEADER_HEIGHT) * tile_size);
             game_window->draw(tile_sprite);
         }
     }
-    for (auto &tile : right_side_tiles)
-        game_window->draw(tile);
 }
 
 Vector2i gameBoard::getStartPoint()
@@ -131,6 +141,7 @@ Vector2i gameBoard::getStartPoint()
             if (grid[y][x] == START_POINT)
                 return Vector2i(x, y);
         }
+    return {0, 0};
 }
 
 Vector2i gameBoard::getFinishPoint()
@@ -141,11 +152,11 @@ Vector2i gameBoard::getFinishPoint()
             if (grid[y][x] == FINISH_POINT)
                 return Vector2i(x, y);
         }
+    return {0, 0};
 }
 
-vector<Vector2i> gameBoard::findThePath(Vector2i current, Vector2i finish)
+vector<Vector2i> gameBoard::findThePath(Vector2i current, Vector2i finish, vector<Vector2i> &path)
 {
-    vector<Vector2i> path;
     if (current == finish)
         return path;
     else
@@ -156,22 +167,22 @@ vector<Vector2i> gameBoard::findThePath(Vector2i current, Vector2i finish)
             if (grid[y + 1][x] == MOVABLE_AREA && path[path.size() - 1] == Vector2i(y - 1, x))
             {
                 path.push_back(Vector2i(y + 1, x));
-                findThePath(Vector2i(y + 1, x), finish);
+                findThePath(Vector2i(y + 1, x), finish, path);
             }
             else if (grid[y][x + 1] == MOVABLE_AREA && path[path.size() - 1] == Vector2i(y, x - 1))
             {
                 path.push_back(Vector2i(y, x + 1));
-                findThePath(Vector2i(y, x + 1), finish);
+                findThePath(Vector2i(y, x + 1), finish, path);
             }
             else if (grid[y][x - 1] == MOVABLE_AREA && path[path.size() - 1] == Vector2i(y, x + 1))
             {
                 path.push_back(Vector2i(y, x - 1));
-                findThePath(Vector2i(y, x - 1), finish);
+                findThePath(Vector2i(y, x - 1), finish, path);
             }
             else if (grid[y - 1][x] == MOVABLE_AREA && path[path.size() - 1] == Vector2i(y + 1, x))
             {
                 path.push_back(Vector2i(y - 1, x));
-                findThePath(Vector2i(y - 1, x), finish);
+                findThePath(Vector2i(y - 1, x), finish, path);
             }
         }
         else
@@ -179,26 +190,28 @@ vector<Vector2i> gameBoard::findThePath(Vector2i current, Vector2i finish)
             if (grid[y + 1][x] == MOVABLE_AREA)
             {
                 path.push_back(Vector2i(y + 1, x));
-                findThePath(Vector2i(y + 1, x), finish);
+                findThePath(Vector2i(y + 1, x), finish, path);
             }
             else if (grid[y][x + 1] == MOVABLE_AREA)
             {
                 path.push_back(Vector2i(y, x + 1));
-                findThePath(Vector2i(y, x + 1), finish);
+                findThePath(Vector2i(y, x + 1), finish, path);
             }
             else if (grid[y][x - 1] == MOVABLE_AREA)
             {
                 path.push_back(Vector2i(y, x - 1));
-                findThePath(Vector2i(y, x - 1), finish);
+                findThePath(Vector2i(y, x - 1), finish, path);
             }
             else if (grid[y - 1][x] == MOVABLE_AREA)
             {
                 path.push_back(Vector2i(y - 1, x));
-                findThePath(Vector2i(y - 1, x), finish);
+                findThePath(Vector2i(y - 1, x), finish, path);
             }
         }
     }
+    return path;
 }
+
 vector<vector<int>> gameBoard::readGridFromFile(string FileAdress)
 {
     ifstream File(FileAdress);

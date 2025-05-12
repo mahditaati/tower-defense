@@ -20,6 +20,7 @@ public:
     gameBoard();
     ~gameBoard();
     void initializeBoard();
+    int getTileSize();
     void createWindow();
     void drawWindow();
     void createMapTexture();
@@ -27,11 +28,10 @@ public:
     void setRightSideSprite();
     void createHeader();
     vector<vector<int>> readGridFromFile(string file_address);
-    RenderWindow *getGameWindow();
+    RenderWindow &getGameWindow();
     Vector2i getStartPoint();
     Vector2i getFinishPoint();
-    vector<Vector2i> findThePath(Vector2i current, Vector2i finish);
-
+    vector<Vector2i> findThePath(Vector2i current, Vector2i finish, vector<Vector2i> &path);
 };
 
 #endif
