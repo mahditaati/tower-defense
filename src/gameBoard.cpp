@@ -28,8 +28,8 @@ void gameBoard::createHeader()
     // int startY = (textureHeight / 2) - (HEADER_HEIGHT * tile_size / 2);
     Sprite tile_sprite;
     tile_sprite.setTexture(header_texture);
-    tile_sprite.setScale(static_cast<float>(tile_size) * (grid_width + RIGHT_SIDE_PANEL_WIDTH) / textureWidth, static_cast<float>(tile_size) * ( HEADER_HEIGHT) / textureHeight);
-    tile_sprite.setPosition(0,0);
+    tile_sprite.setScale(static_cast<float>(tile_size) * (grid_width + RIGHT_SIDE_PANEL_WIDTH) / textureWidth, static_cast<float>(tile_size) * (HEADER_HEIGHT) / textureHeight);
+    tile_sprite.setPosition(0, 0);
     header_tiles.push_back(tile_sprite);
     // for (unsigned int y = 0; y < HEADER_HEIGHT; ++y)
     // {
@@ -65,7 +65,8 @@ void gameBoard::setRightSideSprite()
     }
 }
 
-int gameBoard::getTileSize(){
+int gameBoard::getTileSize()
+{
     return tile_size;
 }
 
@@ -155,61 +156,150 @@ Vector2i gameBoard::getFinishPoint()
     return {0, 0};
 }
 
-vector<Vector2i> gameBoard::findThePath(Vector2i current, Vector2i finish, vector<Vector2i> &path)
+void gameBoard::findThePath(Vector2i current, Vector2i finish, vector<Vector2i> &path)
 {
     if (current == finish)
-        return path;
+        return;
     else
     {
         int x = current.x, y = current.y;
-        if (grid[y][x] != START_POINT)
+        vector<Vector2i> directions = {
+            {0, 1},  // Down
+            {0, -1}, // Up
+            {1, 0},  // Right
+            {-1, 0}  // Left
+        };
+
+        if (grid[y][x] == START_POINT)
         {
-            if (grid[y + 1][x] == MOVABLE_AREA && path[path.size() - 1] == Vector2i(y - 1, x))
+            path.clear();
+            if (grid[y + 1][x] == MOVABLE_AREA)
             {
-                path.push_back(Vector2i(y + 1, x));
-                findThePath(Vector2i(y + 1, x), finish, path);
+                path.push_back(Vector2i(x, y + 1));
+                findThePath(Vector2i(x, y + 1), finish, path);
             }
-            else if (grid[y][x + 1] == MOVABLE_AREA && path[path.size() - 1] == Vector2i(y, x - 1))
+            else if (grid[y][x + 1] == MOVABLE_AREA)
             {
-                path.push_back(Vector2i(y, x + 1));
-                findThePath(Vector2i(y, x + 1), finish, path);
+                path.push_back(Vector2i(x + 1, y));
+                findThePath(Vector2i(x + 1, y), finish, path);
             }
-            else if (grid[y][x - 1] == MOVABLE_AREA && path[path.size() - 1] == Vector2i(y, x + 1))
+            else if (grid[y][x - 1] == MOVABLE_AREA)
             {
-                path.push_back(Vector2i(y, x - 1));
-                findThePath(Vector2i(y, x - 1), finish, path);
+                path.push_back(Vector2i(x - 1, y));
+                findThePath(Vector2i(x - 1, y), finish, path);
             }
-            else if (grid[y - 1][x] == MOVABLE_AREA && path[path.size() - 1] == Vector2i(y + 1, x))
+            else if (grid[y - 1][x] == MOVABLE_AREA)
             {
-                path.push_back(Vector2i(y - 1, x));
-                findThePath(Vector2i(y - 1, x), finish, path);
+                path.push_back(Vector2i(x, y - 1));
+                findThePath(Vector2i(x, y - 1), finish, path);
             }
         }
         else
         {
-            if (grid[y + 1][x] == MOVABLE_AREA)
+            int validNeighborCount = 0;
+            for (auto dir : directions)
             {
-                path.push_back(Vector2i(y + 1, x));
-                findThePath(Vector2i(y + 1, x), finish, path);
+                int newX_check = x + dir.x;
+                int newY_check = y + dir.y;
+                if (newY_check >= 0 && newY_check < grid_height && newX_check >= 0 && newX_check < grid_width &&
+                    (grid[newY_check][newX_check] == MOVABLE_AREA || grid[newY_check][newX_check] == FINISH_POINT))
+                {
+                    validNeighborCount++;
+                }
             }
-            else if (grid[y][x + 1] == MOVABLE_AREA)
+
+            if (validNeighborCount >= 3)
             {
-                path.push_back(Vector2i(y, x + 1));
-                findThePath(Vector2i(y, x + 1), finish, path);
+                if ((grid[y + 1][x] == MOVABLE_AREA || grid[y + 1][x] == FINISH_POINT) &&
+                    (path.size() >= 2 && path[path.size() - 2] == Vector2i(x, y - 1))) // Corrected: came from (x, y-1)
+                {
+                    path.push_back(Vector2i(x, y + 1));
+                    findThePath(Vector2i(x, y + 1), finish, path);
+                    if (path.back() == finish)
+                        return; // Optimization: if path found, propagate return
+                }
+                // Try Right (if came from Left)
+                else if ((grid[y][x + 1] == MOVABLE_AREA || grid[y][x + 1] == FINISH_POINT) &&
+                         (path.size() >= 2 && path[path.size() - 2] == Vector2i(x - 1, y))) // Corrected
+                {
+                    path.push_back(Vector2i(x + 1, y));
+                    findThePath(Vector2i(x + 1, y), finish, path);
+                    if (path.back() == finish)
+                        return;
+                }
+                // Try Left (if came from Right)
+                else if ((grid[y][x - 1] == MOVABLE_AREA || grid[y][x - 1] == FINISH_POINT) &&
+                         (path.size() >= 2 && path[path.size() - 2] == Vector2i(x + 1, y))) // Corrected
+                {
+                    path.push_back(Vector2i(x - 1, y));
+                    findThePath(Vector2i(x - 1, y), finish, path);
+                    if (path.back() == finish)
+                        return;
+                }
+                // Try Up (if came from Down)
+                else if ((grid[y - 1][x] == MOVABLE_AREA || grid[y - 1][x] == FINISH_POINT) &&
+                         (path.size() >= 2 && path[path.size() - 2] == Vector2i(x, y + 1))) // Corrected
+                {
+                    path.push_back(Vector2i(x, y - 1));
+                    findThePath(Vector2i(x, y - 1), finish, path);
+                    if (path.back() == finish)
+                        return;
+                }
+                // Fallback: if no "straight" moves, try any valid non-backward move (optional, or could be part of the else below)
+                // This part might need more thought if the above strict junction logic leads to dead ends.
+                // For now, if none of the junction conditions met, it will fall through or do nothing here.
             }
-            else if (grid[y][x - 1] == MOVABLE_AREA)
+            else // Non-Junction or Junction fallback
             {
-                path.push_back(Vector2i(y, x - 1));
-                findThePath(Vector2i(y, x - 1), finish, path);
-            }
-            else if (grid[y - 1][x] == MOVABLE_AREA)
-            {
-                path.push_back(Vector2i(y - 1, x));
-                findThePath(Vector2i(y - 1, x), finish, path);
+                Vector2i next_cell_down(x, y + 1);
+                Vector2i next_cell_right(x + 1, y);
+                Vector2i next_cell_left(x - 1, y);
+                Vector2i next_cell_up(x, y - 1);
+
+                bool can_move_down = (grid[y + 1][x] == MOVABLE_AREA || grid[y + 1][x] == FINISH_POINT);
+                bool can_move_right = (grid[y][x + 1] == MOVABLE_AREA || grid[y][x + 1] == FINISH_POINT);
+                bool can_move_left = (grid[y][x - 1] == MOVABLE_AREA || grid[y][x - 1] == FINISH_POINT);
+                bool can_move_up = (grid[y - 1][x] == MOVABLE_AREA || grid[y - 1][x] == FINISH_POINT);
+
+                // Try Down
+                if (can_move_down && (path.size() < 2 || next_cell_down != path[path.size() - 2]))
+                {
+                    path.push_back(next_cell_down);
+                    findThePath(next_cell_down, finish, path);
+                    if (!path.empty() && path.back() == finish)
+                        return; // if path found
+                    // If your function is void and you don't pop_back, the failed path remains.
+                    // If you want to try other directions from *this* node if this fails,
+                    // you'd need pop_back() here and not use else-if.
+                }
+                // Try Right
+                else if (can_move_right && (path.size() < 2 || next_cell_right != path[path.size() - 2]))
+                {
+                    path.push_back(next_cell_right);
+                    findThePath(next_cell_right, finish, path);
+                    if (!path.empty() && path.back() == finish)
+                        return;
+                }
+                // Try Left
+                else if (can_move_left && (path.size() < 2 || next_cell_left != path[path.size() - 2]))
+                {
+                    path.push_back(next_cell_left);
+                    findThePath(next_cell_left, finish, path);
+                    if (!path.empty() && path.back() == finish)
+                        return;
+                }
+                // Try Up
+                else if (can_move_up && (path.size() < 2 || next_cell_up != path[path.size() - 2]))
+                {
+                    path.push_back(next_cell_up);
+                    findThePath(next_cell_up, finish, path);
+                    if (!path.empty() && path.back() == finish)
+                        return;
+                }
             }
         }
     }
-    return path;
+    return;
 }
 
 vector<vector<int>> gameBoard::readGridFromFile(string FileAdress)

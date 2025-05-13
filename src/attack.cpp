@@ -9,22 +9,17 @@ extern const vector<AttackWave> ATTACKING_PLAN;
 
 void attackers::drawDrones()
 {
-    cout << "we are in draw drones " << normal_drones.size() << endl;
+    // cout << "we are in draw drones " << normal_drones.size() << endl;
     for (auto &drone_ : normal_drones)
     {
-        for(auto &s : drone_->path)
-            cout << "(" << s.x << ":" <<s.y << ")" << endl;
         Sprite drone_sprite;
         drone_sprite.setTexture(drone_->getDroneTexture());
-        cout << "texture set" << endl;
         drone_sprite.setPosition(drone_->getDronePosition());
-        cout << "position set" << endl;
         int tile_size = drone_->board->getTileSize();
         drone_sprite.setScale(tile_size * 0.5 / drone_->getDroneTexture().getSize().x, tile_size * 0.5 / drone_->getDroneTexture().getSize().y);
-        cout << "scale set " << endl;
         drone_->board->getGameWindow().draw(drone_sprite);
     }
-    cout << "we are in draw drones" << endl;
+    // cout << "we are in draw drones" << endl;
     for (auto &drone_ : level_2_drones)
     {
         Sprite drone_sprite;
@@ -34,7 +29,7 @@ void attackers::drawDrones()
         drone_sprite.setScale(tile_size * 0.5 / drone_->getDroneTexture().getSize().x, tile_size * 0.5 / drone_->getDroneTexture().getSize().y);
         drone_->board->getGameWindow().draw(drone_sprite);
     }
-    cout << "draw drones done!" << endl;
+    // cout << "draw drones done!" << endl;
 }
 
 Vector2f drone::getDronePosition()
@@ -56,7 +51,9 @@ Texture drone::getDroneTexture()
 
 void attackers::getPathFromBoard()
 {
-    path = board->findThePath(board->getStartPoint(), board->getFinishPoint(), path);
+    vector<Vector2i> found_path;
+    board->findThePath(board->getStartPoint(), board->getFinishPoint(), found_path);
+    path = found_path;
 }
 
 void attackers::updateDronesPosition(float time)
@@ -115,7 +112,6 @@ void attackers::setupAttackWave()
             createLvl2Drone(wave_index);
         }
     }
-
     wave_index++;
 }
 
@@ -132,7 +128,7 @@ void drone::setVelocity(int v, char ch)
         v_y_ = v;
 }
 
-normalDrone::normalDrone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path) : drone(board_->getStartPoint().x, board_->getStartPoint().y, 0, 0, board_, drone_path)
+normalDrone::normalDrone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path) : drone(board_->getStartPoint().x * board_->getTileSize(), (board_->getStartPoint().y + HEADER_HEIGHT) * board_->getTileSize(), 0, 0, board_, drone_path)
 {
     health = NORMAL_DRONE_HEALTH;
     takedown_reward = NORMAL_DRONE_TAKEDOWN_REWARD;
@@ -141,7 +137,7 @@ normalDrone::normalDrone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_pa
     game_board = board;
 }
 
-lvl2Drone::lvl2Drone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path) : drone(board_->getStartPoint().x, board_->getStartPoint().y, 0, 0, board_, drone_path)
+lvl2Drone::lvl2Drone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path) : drone(board_->getStartPoint().x * board_->getTileSize(), (board_->getStartPoint().y + HEADER_HEIGHT) * board_->getTileSize(), 0, 0, board_, drone_path)
 {
     health = NORMAL_DRONE_HEALTH;
     takedown_reward = NORMAL_DRONE_TAKEDOWN_REWARD;

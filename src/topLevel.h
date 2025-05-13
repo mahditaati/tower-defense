@@ -9,12 +9,12 @@
 class topLevel
 {
 private:
-    gameBoard board;
+    shared_ptr<gameBoard> board;
     attackers attacker;
-    //add defence system furtherly
+    // add defence system furtherly
 public:
     topLevel();
-    gameBoard getGameBoard();
+    shared_ptr<gameBoard> getGameBoard();
     void runGame();
     void game();
 };

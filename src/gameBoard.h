@@ -31,7 +31,7 @@ public:
     RenderWindow &getGameWindow();
     Vector2i getStartPoint();
     Vector2i getFinishPoint();
-    vector<Vector2i> findThePath(Vector2i current, Vector2i finish, vector<Vector2i> &path);
+    void findThePath(Vector2i current, Vector2i finish, vector<Vector2i> &path);
 };
 
 #endif
