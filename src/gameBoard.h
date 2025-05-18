@@ -2,6 +2,7 @@
 #define GAMEBOARD_H
 
 #include "general.h"
+#include "dancingCoin.h"
 #include <SFML/Graphics.hpp>
 #include <vector>
 #include <memory>
@@ -23,6 +24,7 @@ class gameBoard : public enable_shared_from_this<gameBoard>
 {
 private:
     int coins;
+    AnimatedCoin animated_coin;
     int health;
     int tile_size;
     vector<vector<int>> grid;
@@ -64,6 +66,8 @@ public:
     void findThePath(Vector2i current, Vector2i finish, vector<Vector2i> &path);
     bool isBuildable(int x, int y);
     void setBuildable(int x, int y, bool value);
+    void updateCoins(int amount);
+    void updateHealth(int amount);
 };
 
 #endif

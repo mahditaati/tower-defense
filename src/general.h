@@ -37,7 +37,7 @@ const int HEADER = 4;
 const int RIGHT_PANEL = 5;
 const int HEADER_HEIGHT = 4;
 const int RIGHT_SIDE_PANEL_WIDTH = 3;
-const int STARTING_VELOCITY = 200;
+const int STARTING_VELOCITY = 80;
 const int NORMAL_DRONE_DAMAGE = 1;
 const int LVL2_DRONE_DAMAGE = 2;
 const char Y = 'y';
@@ -55,6 +55,7 @@ const string RIGHTPANEL_PICTURE_ADDRESS = "assets/rightPanel.png";
 const string NORMAL_TOWER_BUY_PNG = "assets/normalTowerBuy.png";
 const string BOMB_TOWER_BUY_PNG = "assets/bombTowerBuy.png";
 const string ICE_TOWER_BUY_PNG = "assets/iceTowerBuy.png";
+const string COIN_SPRITE_SHEET_PATH = "assets/coin.png";
 const string COIN_COUNT_FONT = "assets/BigBlueTerm437NerdFont-Regular.ttf";
 
 #endif

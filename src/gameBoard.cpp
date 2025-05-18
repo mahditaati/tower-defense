@@ -6,6 +6,7 @@ using namespace std;
 using namespace sf;
 
 gameBoard::gameBoard()
+    : animated_coin(COIN_SPRITE_SHEET_PATH, Vector2f(10, 10), 6, 0.1f)
 {
     grid_width = 0, grid_height = 0, tile_size = 0;
     coins = PLAYER_STARTING_BUDGET;
@@ -53,11 +54,13 @@ void gameBoard::setRightSideSprite()
     }
 }
 
-void gameBoard::selectTower(TowerType type) {
+void gameBoard::selectTower(TowerType type)
+{
     selected_tower_type = type;
 }
 
-TowerType gameBoard::getSelectedTowerType() const {
+TowerType gameBoard::getSelectedTowerType() const
+{
     return selected_tower_type;
 }
 
@@ -103,10 +106,23 @@ void gameBoard::initializeBoard()
     addBuyButtons();
     setRightSideSprite();
     drawWindow();
+    animated_coin.setCoins(coins);
+    animated_coin.setHealth(health);
 }
 
-bool gameBoard::isBuildable(int x, int y)
+void gameBoard::updateCoins(int amount)
 {
+    coins += amount;
+    animated_coin.setCoins(coins);
+}
+
+void gameBoard::updateHealth(int amount)
+{
+    health += amount;
+    animated_coin.setHealth(health);
+}
+
+bool gameBoard::isBuildable(int x, int y){
     if (x < 0 || x >= grid_width || y < 0 || y >= grid_height)
         return false;
     return buildableGrid[y][x];
@@ -157,14 +173,16 @@ void gameBoard::handleMouseClick()
     }
     else
     {
-        if (selected_tower_type != TowerType::None) {
+        if (selected_tower_type != TowerType::None)
+        {
             placeTowerAt(mouse_position);
             selected_tower_type = TowerType::None;
         }
     }
 }
 
-Vector2i gameBoard::mouseToTile(Vector2i mouse_pos) {
+Vector2i gameBoard::mouseToTile(Vector2i mouse_pos)
+{
     int x = mouse_pos.x / tile_size;
     int y = (mouse_pos.y / tile_size) - HEADER_HEIGHT;
     return Vector2i(x, y);
@@ -246,6 +264,7 @@ void gameBoard::drawWindow()
     game_window->draw(ice_tower_buy_sprite);
     game_window->draw(normal_tower_buy_sprite);
     game_window->draw(bomb_tower_buy_sprite);
+    animated_coin.draw(*game_window);
 }
 
 Vector2i gameBoard::getStartPoint()

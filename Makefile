@@ -1,24 +1,25 @@
 CXX = g++
-CXXFLAGS = -Wall -std=c++17 # Or your preferred C++ standard
+CXXFLAGS = -Wall -std=c++17 
 SFML_FLAGS = -lsfml-graphics -lsfml-window -lsfml-system
 
 EXECUTABLE = game
 
-SOURCES = main.cpp gameBoard.cpp topLevel.cpp attack.cpp
-HEADERS = attack.h waveConfigs.h topLevel.h gameBoard.h general.h main.h #defence.h 
+SRC_DIR = src
+SOURCES = $(wildcard $(SRC_DIR)/*.cpp)
+HEADERS = $(wildcard $(SRC_DIR)/*.h)
 
 OBJECTS = $(SOURCES:.cpp=.o)
 
 all: $(EXECUTABLE)
 
 $(EXECUTABLE): $(OBJECTS)
-	$(CXX) $(CXXFLAGS) -o $@ $^ $(SFML_FLAGS)
+    $(CXX) $(CXXFLAGS) -o $@ $^ $(SFML_FLAGS)
 
-%.o: %.cpp $(HEADERS) # Headers are dependencies for object files
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+$(SRC_DIR)/%.o: $(SRC_DIR)/%.cpp $(HEADERS)
+    $(CXX) $(CXXFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(EXECUTABLE) $(OBJECTS)
+    rm -f $(EXECUTABLE) $(OBJECTS)
 
 run: $(EXECUTABLE)
-	./$(EXECUTABLE)
+    ./$(EXECUTABLE)
