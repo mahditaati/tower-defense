@@ -4,6 +4,7 @@
 #include "general.h"
 #include "gameBoard.h"
 #include "waveConfigs.h"
+
 #include <SFML/Graphics.hpp>
 #include <memory>
 #include <cstdlib>
@@ -13,7 +14,7 @@
 
 using namespace sf;
 using namespace std;
-
+class topLevel;
 class normalDrone;
 class lvl2Drone;
 
@@ -22,15 +23,16 @@ class attackers
 private:
     vector<shared_ptr<normalDrone>> normal_drones;
     vector<shared_ptr<lvl2Drone>> level_2_drones;
+    topLevel *top_level_pointer;
 
 protected:
     shared_ptr<gameBoard> board;
     vector<Vector2i> path;
 
 public:
-    attackers(shared_ptr<gameBoard> board, vector<Vector2i> drone_path);
+    attackers(shared_ptr<gameBoard> board, vector<Vector2i> drone_path, topLevel *toplvl);
     void setupAttackWave(Clock &game_clock);
-    void createNormalDrone(int wave_index); // create it shared
+    void createNormalDrone(int wave_index);
     void createLvl2Drone(int wave_index);
     void getPathFromBoard();
     void updateDronesPosition(float time);
@@ -48,12 +50,13 @@ protected:
     Clock spawn_clock;
     float last_updated_time;
     Vector2i last_visited_sell, current_cell;
-
-public:
+    
+    public:
+    bool isDronePathOver();
     void setDronePosition(float dt);
     const Texture &getDroneTexture();
     Vector2f getDronePosition();
-    drone(int x_, int y_, int v_x, int v_y, shared_ptr<gameBoard> board, vector<Vector2i> path);
+    drone(int x_, int y_, int v_x, int v_y, shared_ptr<gameBoard> board, vector<Vector2i> path, topLevel *topLvl);
     void openTemplate();
     void freeze();
     void move();
@@ -64,18 +67,20 @@ public:
 
 class normalDrone : public drone
 {
-private:
-public:
-    normalDrone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path);
+    private:
+    public:
+    normalDrone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path, topLevel *topLvl);
     void destroy();
+    bool isDronePathOver();
 };
 
 class lvl2Drone : public drone
 {
-private:
-public:
-    lvl2Drone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path);
+    private:
+    public:
+    lvl2Drone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path, topLevel *topLvl);
     void destroy();
+    bool isDronePathOver();
 };
 
 #endif
