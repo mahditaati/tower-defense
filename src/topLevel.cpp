@@ -25,12 +25,11 @@ void topLevel::runGame()
         }
         board->getGameWindow().clear();
         board->drawWindow();
-        attacker.updateDronesPosition(wave_clock.getElapsedTime().asSeconds());
+        attacker.updateDronesPosition(game_clock.getElapsedTime().asSeconds());
         attacker.drawDrones();
-        //cout << wave_clock.getElapsedTime().asSeconds() << endl;
         if (current_wave_index < (int)ATTACKING_PLAN.size() && wave_clock.getElapsedTime().asSeconds() >= WAVE_LAUNCH_GAP_SECS)
         {
-            attacker.setupAttackWave();
+            attacker.setupAttackWave(game_clock);
             current_wave_index++;
             wave_clock.restart();
         }

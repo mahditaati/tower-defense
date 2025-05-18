@@ -14,7 +14,7 @@ using namespace std;
 #include <vector>
 #include <string>
 #include <map>
-
+#include <unordered_map>
 const int NORMAL_DRONE_TAKEDOWN_REWARD = 1;
 const int LVL2_DRONE_TAKEDOWN_REWARD = 3;
 const int NORMAL_DRONE_HEALTH = 1;
@@ -28,7 +28,6 @@ const int PADDLE_HEIGHT = 100;
 const int BALL_SIZE = 10;
 const int PADDLE_SPEED = 10;
 const int BALL_SPEED = 5;
-// const int TILE_SIZE = 64;
 const int DEPLOYABLE_AREA = 0;
 const int MOVABLE_AREA = 1;
 const int START_POINT = 2;
@@ -37,7 +36,7 @@ const int HEADER = 4;
 const int RIGHT_PANEL = 5;
 const int HEADER_HEIGHT = 3;
 const int RIGHT_SIDE_PANEL_WIDTH = 3;
-const int STARTING_VELOCITY = 5;
+const int STARTING_VELOCITY = 60;
 const char Y = 'y';
 const char X = 'x';
 const string GRID_FILE_ADDRESS = "grid.txt";

@@ -11,6 +11,7 @@ class topLevel
 private:
     shared_ptr<gameBoard> board;
     attackers attacker;
+    Clock game_clock;
     // add defence system furtherly
 public:
     topLevel();

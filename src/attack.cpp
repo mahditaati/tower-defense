@@ -1,15 +1,27 @@
 #include "attack.h"
 #include "general.h"
 #include <SFML/Graphics.hpp>
+#include <SFML/System/Vector2.hpp>
 #include <memory>
 
 using namespace std;
 
 extern const vector<AttackWave> ATTACKING_PLAN;
 
+namespace sf
+{
+    bool operator<(const sf::Vector2<int> &left, const sf::Vector2<int> &right)
+    {
+        if (left.x != right.x)
+        {
+            return left.x < right.x;
+        }
+        return left.y < right.y;
+    }
+}
+
 void attackers::drawDrones()
 {
-    // cout << "we are in draw drones " << normal_drones.size() << endl;
     for (auto &drone_ : normal_drones)
     {
         Sprite drone_sprite;
@@ -18,8 +30,10 @@ void attackers::drawDrones()
         int tile_size = drone_->board->getTileSize();
         drone_sprite.setScale(tile_size * 0.5 / drone_->getDroneTexture().getSize().x, tile_size * 0.5 / drone_->getDroneTexture().getSize().y);
         drone_->board->getGameWindow().draw(drone_sprite);
+        // for (auto &f : path)
+        //     cout << "(" << f.x << "," << f.y << ")->";
+        // cout << endl << endl;
     }
-    // cout << "we are in draw drones" << endl;
     for (auto &drone_ : level_2_drones)
     {
         Sprite drone_sprite;
@@ -29,7 +43,6 @@ void attackers::drawDrones()
         drone_sprite.setScale(tile_size * 0.5 / drone_->getDroneTexture().getSize().x, tile_size * 0.5 / drone_->getDroneTexture().getSize().y);
         drone_->board->getGameWindow().draw(drone_sprite);
     }
-    // cout << "draw drones done!" << endl;
 }
 
 Vector2f drone::getDronePosition()
@@ -44,7 +57,7 @@ attackers::attackers(shared_ptr<gameBoard> game_board, vector<Vector2i> drone_pa
     path = drone_path;
 }
 
-Texture drone::getDroneTexture()
+const Texture &drone::getDroneTexture()
 {
     return drone_texture;
 }
@@ -68,21 +81,150 @@ void attackers::updateDronesPosition(float time)
     }
 }
 
-void drone::setDronePosition(float dt)
+void drone::setLastUpdateTime(float time)
 {
-    x += v_x_ * dt;
-    y += v_y_ * dt;
+    last_updated_time = time;
 }
 
-void attackers::pauseForSeconds(int seconds)
+char drone::turnDirection(Vector2i current)
 {
-    this_thread::sleep_for(chrono::milliseconds(seconds));
+    if (v_x_)
+    {
+        for (vector<Vector2i>::iterator it = path.begin(); it != path.end(); it++)
+            if (*it == last_visited_sell && *(++it) == current)
+            {
+                it++;
+                if (it->y == current.y)
+                    return 'f';
+                else if (it->y == current.y + 1)
+                    return 'u';
+                else if (it->y == current.y - 1)
+                    return 'd';
+            }
+    }
+    else
+    {
+        for (vector<Vector2i>::iterator it = path.begin(); it != path.end(); it++)
+            if (*it == last_visited_sell && *(++it) == current)
+            {
+                it++;
+                if (it->x == current.x)
+                    return 'f';
+                else if (it->x == current.x + 1)
+                    return 'r';
+                else if (it->x == current.x - 1)
+                    return 'l';
+            }
+    }
+    return 'z';
 }
 
-void attackers::setupAttackWave()
+void drone::setDronePosition(float game_clock_time)
+{
+    if (last_updated_time == 0)
+    {
+        cout << "newby detected" << endl;
+        setLastUpdateTime(game_clock_time - spawn_clock.getElapsedTime().asSeconds());
+    }
+    x += v_x_ * (game_clock_time - last_updated_time);
+    y += v_y_ * (game_clock_time - last_updated_time);
+
+    int current_grid_x = static_cast<int>(x) / board->getTileSize();
+    int current_grid_y = static_cast<int>(y) / board->getTileSize() - HEADER_HEIGHT;
+    Vector2i current = {current_grid_x, current_grid_y};
+    if (current != board->getStartPoint() && current != *path.begin() && current != current_cell)
+    {
+        last_visited_sell = current_cell;
+        current_cell = current;
+    }
+    if (v_x_ > 0 && (static_cast<int>(x) % board->getTileSize()) > static_cast<int>(board->getTileSize() * 0.55))
+    {
+        char turn = turnDirection(current);
+        if (turn != 'f')
+        {
+            switch (turn)
+            {
+            case 'u':
+                v_x_ = 0;
+                v_y_ = STARTING_VELOCITY;
+                break;
+            case 'd':
+                v_x_ = 0;
+                v_y_ = -STARTING_VELOCITY;
+                break;
+            default:
+                break;
+            }
+        }
+    }
+    else if (v_x_ < 0 && (static_cast<int>(x) % board->getTileSize()) < static_cast<int>(board->getTileSize() * 0.45))
+    {
+        char turn = turnDirection(current);
+        if (turn != 'f')
+        {
+            switch (turn)
+            {
+            case 'u':
+                v_x_ = 0;
+                v_y_ = STARTING_VELOCITY;
+                break;
+            case 'd':
+                v_x_ = 0;
+                v_y_ = -STARTING_VELOCITY;
+                break;
+            default:
+                break;
+            }
+        }
+    }
+    else if (v_y_ > 0 && (static_cast<int>(y) % board->getTileSize()) > static_cast<int>(board->getTileSize() * 0.55))
+    {
+        char turn = turnDirection(current);
+        if (turn != 'f')
+        {
+            switch (turn)
+            {
+            case 'l':
+                v_y_ = 0;
+                v_x_ = -STARTING_VELOCITY;
+                break;
+            case 'r':
+                v_y_ = 0;
+                v_x_ = STARTING_VELOCITY;
+                break;
+            default:
+                break;
+            }
+        }
+    }
+    else if (v_y_ < 0 && (static_cast<int>(y) % board->getTileSize()) < static_cast<int>(board->getTileSize() * 0.45))
+    {
+        char turn = turnDirection(current);
+        if (turn != 'f')
+        {
+            switch (turn)
+            {
+            case 'l':
+                v_y_ = 0;
+                v_x_ = -STARTING_VELOCITY;
+                break;
+            case 'r':
+                v_y_ = 0;
+                v_x_ = STARTING_VELOCITY;
+                break;
+            default:
+                break;
+            }
+        }
+    }
+    setLastUpdateTime(game_clock_time);
+}
+
+void attackers::setupAttackWave(Clock &game_clock)
 {
     getPathFromBoard();
     srand(time(0));
+    Clock wave_clock;
     static int wave_index = 0;
     if (wave_index >= (int)ATTACKING_PLAN.size())
     {
@@ -93,23 +235,35 @@ void attackers::setupAttackWave()
     int random_part = current_wave.enemyLaunchGapMs.second - current_wave.enemyLaunchGapMs.first;
     if (current_wave.enemiesCount.find("Normal") != current_wave.enemiesCount.end())
     {
-        int normal_count = current_wave.enemiesCount.at("Normal");
-        for (int i = 0; i < normal_count; ++i)
+        int normal_count = current_wave.enemiesCount.at("Normal"), index = 0;
+        int pause_time = (rand() % random_part) + current_wave.enemyLaunchGapMs.first;
+        while (index < normal_count)
         {
-            int pause_time = (rand() % random_part) + current_wave.enemyLaunchGapMs.first;
-            pauseForSeconds(pause_time);
-            createNormalDrone(wave_index);
+            if (wave_clock.getElapsedTime().asMilliseconds() > pause_time)
+            {
+                pause_time = (rand() % random_part) + current_wave.enemyLaunchGapMs.first;
+                createNormalDrone(wave_index);
+                updateDronesPosition(game_clock.getElapsedTime().asSeconds()); // might remove
+                wave_clock.restart();
+                index++;
+            }
         }
     }
 
     if (current_wave.enemiesCount.find("Pregnant") != current_wave.enemiesCount.end())
     {
-        int lvl2Count = current_wave.enemiesCount.at("Pregnant");
-        for (int i = 0; i < lvl2Count; ++i)
+        int lvl_2_count = current_wave.enemiesCount.at("Pregnant"), index = 0;
+        int pause_time = (rand() % random_part) + current_wave.enemyLaunchGapMs.first;
+        while (index < lvl_2_count)
         {
-            int pause_time = (rand() % random_part) + current_wave.enemyLaunchGapMs.first;
-            pauseForSeconds(pause_time);
-            createLvl2Drone(wave_index);
+            if (wave_clock.getElapsedTime().asMilliseconds() > pause_time)
+            {
+                pause_time = (rand() % random_part) + current_wave.enemyLaunchGapMs.first;
+                createLvl2Drone(wave_index);
+                updateDronesPosition(game_clock.getElapsedTime().asSeconds()); // might remove
+                wave_clock.restart();
+                index++;
+            }
         }
     }
     wave_index++;
@@ -117,7 +271,9 @@ void attackers::setupAttackWave()
 
 drone::drone(int x_, int y_, int v_x, int v_y, shared_ptr<gameBoard> board, vector<Vector2i> path) : attackers(board, path)
 {
-    x = x_, y = y_, v_x_ = v_x, v_y_ = v_y;
+    x = x_, y = y_, v_x_ = v_x, v_y_ = v_y, last_updated_time = 0;
+    last_visited_sell = board->getStartPoint();
+    current_cell = *path.begin();
 }
 
 void drone::setVelocity(int v, char ch)
@@ -149,7 +305,7 @@ lvl2Drone::lvl2Drone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path) 
 void attackers::createNormalDrone(int wave_index)
 {
     shared_ptr<normalDrone> new_normal_drone = make_shared<normalDrone>(board, path);
-    if (path[wave_index].x == path[wave_index + 1].x)
+    if (board->getStartPoint().x == path[wave_index + 1].x)
         new_normal_drone->setVelocity(STARTING_VELOCITY, Y);
     else
         new_normal_drone->setVelocity(STARTING_VELOCITY, X);
@@ -159,7 +315,7 @@ void attackers::createNormalDrone(int wave_index)
 void attackers::createLvl2Drone(int wave_index)
 {
     shared_ptr<lvl2Drone> new_level_2_drone = make_shared<lvl2Drone>(board, path);
-    if (path[wave_index].x == path[wave_index + 1].x)
+    if (board->getStartPoint().x == path[wave_index + 1].x)
         new_level_2_drone->setVelocity(STARTING_VELOCITY, Y);
     else
         new_level_2_drone->setVelocity(STARTING_VELOCITY, X);

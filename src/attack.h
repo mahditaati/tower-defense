@@ -29,11 +29,10 @@ protected:
 
 public:
     attackers(shared_ptr<gameBoard> board, vector<Vector2i> drone_path);
-    void setupAttackWave();
+    void setupAttackWave(Clock &game_clock);
     void createNormalDrone(int wave_index); // create it shared
     void createLvl2Drone(int wave_index);
     void getPathFromBoard();
-    void pauseForSeconds(int seconds);
     void updateDronesPosition(float time);
     void drawDrones();
 };
@@ -41,21 +40,26 @@ public:
 class drone : public attackers
 {
 protected:
-    int x, y;
-    int v_x_, v_y_;
+    float x, y;
+    float v_x_, v_y_;
     int health, takedown_reward;
     Texture drone_texture;
     shared_ptr<gameBoard> game_board;
+    Clock spawn_clock;
+    float last_updated_time;
+    Vector2i last_visited_sell, current_cell;
 
 public:
     void setDronePosition(float dt);
-    Texture getDroneTexture();
+    const Texture &getDroneTexture();
     Vector2f getDronePosition();
     drone(int x_, int y_, int v_x, int v_y, shared_ptr<gameBoard> board, vector<Vector2i> path);
     void openTemplate();
     void freeze();
     void move();
     void setVelocity(int v, char ch);
+    void setLastUpdateTime(float time);
+    char turnDirection(Vector2i current);
 };
 
 class normalDrone : public drone
