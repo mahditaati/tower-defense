@@ -7,6 +7,8 @@ using namespace sf;
 gameBoard::gameBoard()
 {
     grid_width = 0, grid_height = 0, tile_size = 0;
+    coins = PLAYER_STARTING_BUDGET;
+    health = PLAYER_HEALTH;
     game_window = nullptr;
 }
 
@@ -23,26 +25,11 @@ RenderWindow &gameBoard::getGameWindow() { return *game_window; }
 void gameBoard::createHeader()
 {
     int textureWidth = header_texture.getSize().x;
-    int textureHeight = header_texture.getSize().y;
-    // int startX = (textureWidth / 2) - ((grid_width + RIGHT_SIDE_PANEL_WIDTH) * tile_size / 2);
-    // int startY = (textureHeight / 2) - (HEADER_HEIGHT * tile_size / 2);
     Sprite tile_sprite;
     tile_sprite.setTexture(header_texture);
-    tile_sprite.setScale(static_cast<float>(tile_size) * (grid_width + RIGHT_SIDE_PANEL_WIDTH) / textureWidth, static_cast<float>(tile_size) * (HEADER_HEIGHT) / textureHeight);
+    tile_sprite.setScale(static_cast<float>(tile_size) * (grid_width + RIGHT_SIDE_PANEL_WIDTH) / textureWidth, static_cast<float>(tile_size) * (grid_width + RIGHT_SIDE_PANEL_WIDTH) / textureWidth);
     tile_sprite.setPosition(0, 0);
     header_tiles.push_back(tile_sprite);
-    // for (unsigned int y = 0; y < HEADER_HEIGHT; ++y)
-    // {
-    //     for (unsigned int x = 0; x < static_cast<unsigned int>(grid_width + RIGHT_SIDE_PANEL_WIDTH); ++x)
-    //     {
-    //         Sprite tile_sprite;
-    //         tile_sprite.setTexture(header_texture);
-    //         IntRect texture_rect(startX + x * tile_size, startY + y * tile_size, tile_size, tile_size);
-    //         tile_sprite.setTextureRect(texture_rect);
-    //         tile_sprite.setPosition(static_cast<float>(x * tile_size), static_cast<float>(y * tile_size));
-    //         header_tiles.push_back(tile_sprite);
-    //     }
-    // }
 }
 
 void gameBoard::setRightSideSprite()
@@ -70,6 +57,26 @@ int gameBoard::getTileSize()
     return tile_size;
 }
 
+void gameBoard::addBuyButtons()
+{
+    if (!normal_tower_texture.loadFromFile(NORMAL_TOWER_BUY_PNG))
+        cerr << "Error: Failed to load normal buy texture!" << endl;
+    if (!bomb_tower_texture.loadFromFile(BOMB_TOWER_BUY_PNG))
+        cerr << "Error: Failed to load bomb buy texture!" << endl;
+    if (!ice_tower_texture.loadFromFile(ICE_TOWER_BUY_PNG))
+        cerr << "Error: Failed to load ice buy texture!" << endl;
+    normal_tower_buy_sprite.setTexture(normal_tower_texture);
+    bomb_tower_buy_sprite.setTexture(bomb_tower_texture);
+    ice_tower_buy_sprite.setTexture(ice_tower_texture);
+    float scale = static_cast<float>(tile_size) * (RIGHT_SIDE_PANEL_WIDTH / 2.0f) / normal_tower_texture.getSize().x;
+    normal_tower_buy_sprite.setScale(scale, scale);
+    bomb_tower_buy_sprite.setScale(scale, scale);
+    ice_tower_buy_sprite.setScale(scale, scale);
+    normal_tower_buy_sprite.setPosition((grid_width)*tile_size + RIGHT_SIDE_PANEL_WIDTH * tile_size / 4, (HEADER_HEIGHT + 1) * tile_size);
+    bomb_tower_buy_sprite.setPosition((grid_width)*tile_size + RIGHT_SIDE_PANEL_WIDTH * tile_size / 4, (HEADER_HEIGHT + 1) * tile_size + (normal_tower_texture.getSize().y * scale));
+    ice_tower_buy_sprite.setPosition((grid_width)*tile_size + RIGHT_SIDE_PANEL_WIDTH * tile_size / 4, (HEADER_HEIGHT + 1) * tile_size + (normal_tower_texture.getSize().y * scale) + (ice_tower_texture.getSize().y * scale));
+}
+
 void gameBoard::initializeBoard()
 {
     grid = readGridFromFile(GRID_FILE_ADDRESS);
@@ -77,8 +84,36 @@ void gameBoard::initializeBoard()
     grid_width = grid[0].size();
     createWindow();
     createHeader();
+    addBuyButtons();
     setRightSideSprite();
     drawWindow();
+}
+
+void gameBoard::handleMouseClick()
+{
+    // Get the mouse position relative to the game window
+    Vector2i mouse_position = Mouse::getPosition(*game_window);
+
+    // Check if the click is inside the normal tower sprite
+    if (normal_tower_buy_sprite.getGlobalBounds().contains(static_cast<float>(mouse_position.x), static_cast<float>(mouse_position.y)))
+    {
+        cout << "Normal Tower button clicked!" << endl;
+        // Perform action for normal tower
+    }
+
+    // Check if the click is inside the bomb tower sprite
+    if (bomb_tower_buy_sprite.getGlobalBounds().contains(static_cast<float>(mouse_position.x), static_cast<float>(mouse_position.y)))
+    {
+        cout << "Bomb Tower button clicked!" << endl;
+        // Perform action for bomb tower
+    }
+
+    // Check if the click is inside the ice tower sprite
+    if (ice_tower_buy_sprite.getGlobalBounds().contains(static_cast<float>(mouse_position.x), static_cast<float>(mouse_position.y)))
+    {
+        cout << "Ice Tower button clicked!" << endl;
+        // Perform action for ice tower
+    }
 }
 
 void gameBoard::createWindow()
@@ -127,11 +162,14 @@ void gameBoard::drawWindow()
             Texture *texture = map_texture[tileId];
             Sprite tile_sprite(*texture);
             tile_sprite.setTextureRect(IntRect(0, 0, texture->getSize().x, texture->getSize().y));
-            tile_sprite.setScale(static_cast<float>(tile_size) / texture->getSize().x, static_cast<float>(tile_size) / texture->getSize().y); // edited from the file in github might not work as expected
+            tile_sprite.setScale(static_cast<float>(tile_size) / texture->getSize().x, static_cast<float>(tile_size) / texture->getSize().y);
             tile_sprite.setPosition(x * tile_size, (y + HEADER_HEIGHT) * tile_size);
             game_window->draw(tile_sprite);
         }
     }
+    game_window->draw(ice_tower_buy_sprite);
+    game_window->draw(normal_tower_buy_sprite);
+    game_window->draw(bomb_tower_buy_sprite);
 }
 
 Vector2i gameBoard::getStartPoint()
@@ -154,6 +192,11 @@ Vector2i gameBoard::getFinishPoint()
                 return Vector2i(x, y);
         }
     return {0, 0};
+}
+
+void gameBoard::decreseHealth(int damage)
+{
+    health -= damage;
 }
 
 void gameBoard::findThePath(Vector2i current, Vector2i finish, vector<Vector2i> &path)

@@ -5,6 +5,7 @@
 #include "gameBoard.h"
 #include "attack.h"
 // #include "defence.h"
+#include <memory>
 
 class topLevel
 {
@@ -18,6 +19,7 @@ public:
     shared_ptr<gameBoard> getGameBoard();
     void runGame();
     void game();
+    void displayGame();
 };
 
 #endif

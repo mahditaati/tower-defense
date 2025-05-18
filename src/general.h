@@ -11,6 +11,7 @@ using namespace std;
 #include <iostream>
 #include <fstream>
 #include <sstream>
+#include <memory>
 #include <vector>
 #include <string>
 #include <map>
@@ -34,17 +35,25 @@ const int START_POINT = 2;
 const int FINISH_POINT = 3;
 const int HEADER = 4;
 const int RIGHT_PANEL = 5;
-const int HEADER_HEIGHT = 3;
+const int HEADER_HEIGHT = 4;
 const int RIGHT_SIDE_PANEL_WIDTH = 3;
-const int STARTING_VELOCITY = 60;
+const int STARTING_VELOCITY = 200;
+const int NORMAL_DRONE_DAMAGE = 1;
+const int LVL2_DRONE_DAMAGE = 2;
 const char Y = 'y';
 const char X = 'x';
 const string GRID_FILE_ADDRESS = "grid.txt";
 const string MOVEABLE_AREA_TILE_ADDRESS = "assets/MoveAreaTile.png";
 const string DEPLOYABLE_AREA_TILE_ADDRESS = "assets/deplotAreaTile.png";
+const string NORMAL_TOWER_PICTURE_ADDRESS = "assets/normalTower.png";
+const string ICE_TOWER_PICTURE_ADDRESS = "assets/iceTower.png";
+const string BOMB_TOWER_PICTURE_ADDRESS = "assets/bombTower.png";
 const string HEADER_PICTURE_ADDRESS = "assets/headerPicture.png";
 const string NORMAL_DRONE_TEXTURE_ADDRESS = "assets/NormalDrone.png";
 const string LVL2_DRONE_TEXTURE_ADDRESS = "assets/Lvl2Drone.png";
 const string RIGHTPANEL_PICTURE_ADDRESS = "assets/rightPanel.png";
+const string NORMAL_TOWER_BUY_PNG = "assets/normalTowerBuy.png";
+const string BOMB_TOWER_BUY_PNG = "assets/bombTowerBuy.png";
+const string ICE_TOWER_BUY_PNG = "assets/iceTowerBuy.png";
 
 #endif

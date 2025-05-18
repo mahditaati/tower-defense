@@ -2,11 +2,32 @@
 #include "topLevel.h"
 using namespace std;
 
-topLevel::topLevel() : board(make_shared<gameBoard>()), attacker(board, {{0, 0}}) {}
+topLevel::topLevel() : board(make_shared<gameBoard>()), attacker(board, {{0, 0}}, this) {}
 
 shared_ptr<gameBoard> topLevel::getGameBoard()
 {
     return board;
+}
+
+void topLevel::displayGame()
+{
+    Event event;
+    while (board->getGameWindow().pollEvent(event))
+    {
+        if (event.type == Event::Closed)
+        {
+            board->getGameWindow().close();
+        }
+        else if (event.type == Event::MouseButtonPressed && event.mouseButton.button == Mouse::Left)
+        {
+            board->handleMouseClick();
+        }
+    }
+    board->getGameWindow().clear();
+    board->drawWindow();
+    attacker.updateDronesPosition(game_clock.getElapsedTime().asSeconds());
+    attacker.drawDrones();
+    board->getGameWindow().display();
 }
 
 void topLevel::runGame()
@@ -15,25 +36,13 @@ void topLevel::runGame()
     Clock wave_clock;
     while (board->getGameWindow().isOpen())
     {
-        Event event;
-        while (board->getGameWindow().pollEvent(event))
-        {
-            if (event.type == Event::Closed)
-            {
-                board->getGameWindow().close();
-            }
-        }
-        board->getGameWindow().clear();
-        board->drawWindow();
-        attacker.updateDronesPosition(game_clock.getElapsedTime().asSeconds());
-        attacker.drawDrones();
         if (current_wave_index < (int)ATTACKING_PLAN.size() && wave_clock.getElapsedTime().asSeconds() >= WAVE_LAUNCH_GAP_SECS)
         {
             attacker.setupAttackWave(game_clock);
             current_wave_index++;
             wave_clock.restart();
         }
-        board->getGameWindow().display();
+        displayGame();
     }
 }
 

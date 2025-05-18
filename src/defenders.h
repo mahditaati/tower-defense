@@ -62,7 +62,6 @@ class defendTowerManager
 private:
     shared_ptr<gameBoard> board;
     shared_ptr<attackers> attacker_ref;
-
     vector<shared_ptr<normalTower>> normal_towers;
     vector<shared_ptr<iceTower>> ice_towers;
     vector<shared_ptr<bombTower>> bomb_towers;

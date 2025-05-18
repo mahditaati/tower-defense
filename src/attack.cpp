@@ -2,8 +2,6 @@
 #include "general.h"
 #include <SFML/Graphics.hpp>
 #include <SFML/System/Vector2.hpp>
-#include <memory>
-#include <cstdlib>
 #include "topLevel.h"
 
 using namespace std;

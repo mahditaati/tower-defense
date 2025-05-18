@@ -4,10 +4,10 @@
 #include "general.h"
 #include "gameBoard.h"
 #include "waveConfigs.h"
-
-#include <SFML/Graphics.hpp>
+#include <SFML/System/Vector2.hpp>
 #include <memory>
 #include <cstdlib>
+#include <SFML/Graphics.hpp>
 #include <ctime>
 #include <chrono>
 #include <thread>
@@ -50,8 +50,8 @@ protected:
     Clock spawn_clock;
     float last_updated_time;
     Vector2i last_visited_sell, current_cell;
-    
-    public:
+
+public:
     bool isDronePathOver();
     void setDronePosition(float dt);
     const Texture &getDroneTexture();
@@ -67,8 +67,8 @@ protected:
 
 class normalDrone : public drone
 {
-    private:
-    public:
+private:
+public:
     normalDrone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path, topLevel *topLvl);
     void destroy();
     bool isDronePathOver();
@@ -76,8 +76,8 @@ class normalDrone : public drone
 
 class lvl2Drone : public drone
 {
-    private:
-    public:
+private:
+public:
     lvl2Drone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path, topLevel *topLvl);
     void destroy();
     bool isDronePathOver();
