@@ -4,7 +4,7 @@
 #include "general.h"
 #include "gameBoard.h"
 #include "attack.h"
-// #include "defence.h"
+#include "defenders.h"
 #include <memory>
 
 class topLevel
@@ -13,10 +13,11 @@ private:
     shared_ptr<gameBoard> board;
     attackers attacker;
     Clock game_clock;
-    // add defence system furtherly
+    defendTowerManager defence_system;
 public:
     topLevel();
     shared_ptr<gameBoard> getGameBoard();
+    void addTowersToDefender();
     void runGame();
     void game();
     void displayGame();

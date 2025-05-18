@@ -1,33 +1,34 @@
 #include "defenders.h"
 #include <iostream>
 #include "attack.h"
+#include "gameBoard.h"
 #include <cmath>
 #include <limits>
 
 using namespace std;
 
-defendTowerManager::defendTowerManager(shared_ptr<gameBoard> game_board, shared_ptr<attackers> attacker)
-    : board(game_board), attacker_ref(attacker)
+defendTowerManager::defendTowerManager(shared_ptr<gameBoard> game_board, attackers *attack)
+    : board(game_board), attacker_ref(attack)
 {
 }
 
 void defendTowerManager::createNormalTower(int x, int y)
 {
-    shared_ptr<normalTower> tower = make_shared<normalTower>(x, y, board, attacker_ref);
+    shared_ptr<normalTower> tower = make_shared<normalTower>(x, y, board);
     normal_towers.push_back(tower);
     towers.push_back(tower);
 }
 
 void defendTowerManager::createIceTower(int x, int y)
 {
-    shared_ptr<iceTower> tower = make_shared<iceTower>(x, y, board, attacker_ref);
+    shared_ptr<iceTower> tower = make_shared<iceTower>(x, y, board);
     ice_towers.push_back(tower);
     towers.push_back(tower);
 }
 
 void defendTowerManager::createBombTower(int x, int y)
 {
-    shared_ptr<bombTower> tower = make_shared<bombTower>(x, y, board, attacker_ref);
+    shared_ptr<bombTower> tower = make_shared<bombTower>(x, y, board);
     bomb_towers.push_back(tower);
     towers.push_back(tower);
 }
@@ -39,14 +40,16 @@ void defendTowerManager::drawTowers(RenderWindow &window)
         Sprite towerSprite;
         towerSprite.setTexture(tower->getTexture());
         towerSprite.setPosition(tower->getX(), tower->getY());
+        float tileSize = board->getTileSize();
+        towerSprite.setScale(tileSize / towerSprite.getTexture()->getSize().x,
+                             tileSize / towerSprite.getTexture()->getSize().y);
         window.draw(towerSprite);
-
         tower->drawRange(window);
     }
 }
 
-defendTower::defendTower(int x_, int y_, shared_ptr<gameBoard> board_, shared_ptr<attackers> attacker_)
-    : x(x_), y(y_), game_board(board_), attacker_ref(attacker_)
+defendTower::defendTower(int x_, int y_, shared_ptr<gameBoard> board_)
+    : x(x_), y(y_), game_board(board_)
 {
 }
 
@@ -61,9 +64,11 @@ void defendTower::drawRange(RenderWindow &window)
     window.draw(rangeCircle);
 }
 
-normalTower::normalTower(int x_, int y_, shared_ptr<gameBoard> board_, shared_ptr<attackers> attacker_)
-    : defendTower(x_, y_, board_, attacker_)
+normalTower::normalTower(int x_, int y_, shared_ptr<gameBoard> board_)
+    : defendTower(x_, y_, board_)
 {
+    x = x * board_->getTileSize();
+    y = (y + HEADER_HEIGHT) * board_->getTileSize();
     range = 100;
     damage = 10;
     fireRate = 1.0f;
@@ -117,13 +122,15 @@ void normalTower::attack()
 
     if (closest_enemy != nullptr)
     {
-        closest_enemy->destroy();
+        // closest_enemy->destroy();
     }
 }
 
-iceTower::iceTower(int x_, int y_, shared_ptr<gameBoard> board_, shared_ptr<attackers> attacker_)
-    : defendTower(x_, y_, board_, attacker_)
+iceTower::iceTower(int x_, int y_, shared_ptr<gameBoard> board_)
+    : defendTower(x_, y_, board_)
 {
+    x = x * board_->getTileSize();
+    y = (y + HEADER_HEIGHT) * board_->getTileSize();
     range = 120;
     damage = 5;
     fireRate = 0.8f;
@@ -189,9 +196,11 @@ void iceTower::attack()
     // update(dt) for update freezing condition in game loop
 }
 
-bombTower::bombTower(int x_, int y_, shared_ptr<gameBoard> board_, shared_ptr<attackers> attacker_)
-    : defendTower(x_, y_, board_, attacker_)
+bombTower::bombTower(int x_, int y_, shared_ptr<gameBoard> board_)
+    : defendTower(x_, y_, board_)
 {
+    x = x * board_->getTileSize();
+    y = (y + HEADER_HEIGHT) * board_->getTileSize();
     range = 150;
     damage = 20;
     fireRate = 0.5f;
@@ -255,8 +264,17 @@ void bombTower::attack()
             float dist = sqrt(pow(pos.x - best_pos.x, 2) + pow(pos.y - best_pos.y, 2));
             if (dist <= bomb_radius)
             {
-                other->destroy();
+                // other->destroy();
             }
         }
+    }
+}
+
+void defendTowerManager::addCreatedDrones(vector<shared_ptr<defendTower>> created_towers)
+{
+    towers = created_towers;
+    for (auto &tower : towers)
+    {
+        tower->setAttackers(attacker_ref);
     }
 }

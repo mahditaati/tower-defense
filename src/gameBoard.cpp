@@ -1,5 +1,6 @@
 #include "gameBoard.h"
 #include <SFML/Graphics.hpp>
+#include "defenders.h"
 
 using namespace std;
 using namespace sf;
@@ -52,6 +53,14 @@ void gameBoard::setRightSideSprite()
     }
 }
 
+void gameBoard::selectTower(TowerType type) {
+    selected_tower_type = type;
+}
+
+TowerType gameBoard::getSelectedTowerType() const {
+    return selected_tower_type;
+}
+
 int gameBoard::getTileSize()
 {
     return tile_size;
@@ -82,6 +91,13 @@ void gameBoard::initializeBoard()
     grid = readGridFromFile(GRID_FILE_ADDRESS);
     grid_height = grid.size();
     grid_width = grid[0].size();
+    buildableGrid.resize(grid_height);
+    for (int y = 0; y < grid_height; ++y)
+    {
+        buildableGrid[y].resize(grid_width);
+        for (int x = 0; x < grid_width; ++x)
+            buildableGrid[y][x] = (grid[y][x] == DEPLOYABLE_AREA);
+    }
     createWindow();
     createHeader();
     addBuyButtons();
@@ -89,30 +105,90 @@ void gameBoard::initializeBoard()
     drawWindow();
 }
 
+bool gameBoard::isBuildable(int x, int y)
+{
+    if (x < 0 || x >= grid_width || y < 0 || y >= grid_height)
+        return false;
+    return buildableGrid[y][x];
+}
+
+void gameBoard::setBuildable(int x, int y, bool value)
+{
+    if (x >= 0 && x < grid_width && y >= 0 && y < grid_height)
+        buildableGrid[y][x] = value;
+}
+
+void gameBoard::drawDeployRange()
+{
+    if (selected_tower_type == TowerType::None)
+        return;
+    Vector2i mouse_position = Mouse::getPosition(*game_window);
+    Vector2i tile_position = mouseToTile(mouse_position);
+    CircleShape rangeCircle;
+    rangeCircle.setRadius(tile_size * 2);
+    rangeCircle.setOrigin(rangeCircle.getRadius(), rangeCircle.getRadius());
+    rangeCircle.setPosition(static_cast<float>(tile_position.x * tile_size + tile_size / 2),
+                            static_cast<float>((tile_position.y + HEADER_HEIGHT) * tile_size + tile_size / 2));
+    if (isBuildable(tile_position.x, tile_position.y))
+    {
+        rangeCircle.setFillColor(Color(0, 255, 0, 100));
+    }
+    else
+    {
+        rangeCircle.setFillColor(Color(255, 0, 0, 100));
+    }
+    game_window->draw(rangeCircle);
+}
+
 void gameBoard::handleMouseClick()
 {
-    // Get the mouse position relative to the game window
     Vector2i mouse_position = Mouse::getPosition(*game_window);
-
-    // Check if the click is inside the normal tower sprite
     if (normal_tower_buy_sprite.getGlobalBounds().contains(static_cast<float>(mouse_position.x), static_cast<float>(mouse_position.y)))
     {
-        cout << "Normal Tower button clicked!" << endl;
-        // Perform action for normal tower
+        selectTower(TowerType::Normal);
     }
-
-    // Check if the click is inside the bomb tower sprite
-    if (bomb_tower_buy_sprite.getGlobalBounds().contains(static_cast<float>(mouse_position.x), static_cast<float>(mouse_position.y)))
+    else if (bomb_tower_buy_sprite.getGlobalBounds().contains(static_cast<float>(mouse_position.x), static_cast<float>(mouse_position.y)))
     {
-        cout << "Bomb Tower button clicked!" << endl;
-        // Perform action for bomb tower
+        selectTower(TowerType::Bomb);
     }
-
-    // Check if the click is inside the ice tower sprite
-    if (ice_tower_buy_sprite.getGlobalBounds().contains(static_cast<float>(mouse_position.x), static_cast<float>(mouse_position.y)))
+    else if (ice_tower_buy_sprite.getGlobalBounds().contains(static_cast<float>(mouse_position.x), static_cast<float>(mouse_position.y)))
     {
-        cout << "Ice Tower button clicked!" << endl;
-        // Perform action for ice tower
+        selectTower(TowerType::Ice);
+    }
+    else
+    {
+        if (selected_tower_type != TowerType::None) {
+            placeTowerAt(mouse_position);
+            selected_tower_type = TowerType::None;
+        }
+    }
+}
+
+Vector2i gameBoard::mouseToTile(Vector2i mouse_pos) {
+    int x = mouse_pos.x / tile_size;
+    int y = (mouse_pos.y / tile_size) - HEADER_HEIGHT;
+    return Vector2i(x, y);
+}
+
+void gameBoard::placeTowerAt(Vector2i mouse_pos)
+{
+    Vector2i cell = mouseToTile(mouse_pos);
+    int x = cell.x;
+    int y = cell.y;
+    if (selected_tower_type == TowerType::Normal)
+    {
+        auto normal_tower = make_shared<normalTower>(x, y, shared_from_this());
+        towers.push_back(normal_tower);
+    }
+    else if (selected_tower_type == TowerType::Bomb)
+    {
+        auto bomb_tower = make_shared<bombTower>(x, y, shared_from_this());
+        towers.push_back(bomb_tower);
+    }
+    else if (selected_tower_type == TowerType::Ice)
+    {
+        auto ice_tower = make_shared<iceTower>(x, y, shared_from_this());
+        towers.push_back(ice_tower);
     }
 }
 

@@ -55,5 +55,6 @@ const string RIGHTPANEL_PICTURE_ADDRESS = "assets/rightPanel.png";
 const string NORMAL_TOWER_BUY_PNG = "assets/normalTowerBuy.png";
 const string BOMB_TOWER_BUY_PNG = "assets/bombTowerBuy.png";
 const string ICE_TOWER_BUY_PNG = "assets/iceTowerBuy.png";
+const string COIN_COUNT_FONT = "assets/BigBlueTerm437NerdFont-Regular.ttf";
 
 #endif

@@ -4,11 +4,11 @@
 #include <memory>
 #include <vector>
 #include <SFML/Graphics.hpp>
-#include "gameBoard.h"
 #include "attack.h"
 
 using namespace sf;
 using namespace std;
+class gameBoard;
 
 class defendTower
 {
@@ -20,10 +20,10 @@ protected:
     Texture tower_texture;
     CircleShape rangeCircle;
     shared_ptr<gameBoard> game_board;
-    shared_ptr<attackers> attacker_ref;
+    attackers *attacker_ref;
 
 public:
-    defendTower(int x_, int y_, shared_ptr<gameBoard> board_, shared_ptr<attackers> attacker_);
+    defendTower(int x_, int y_, shared_ptr<gameBoard> board_);
     virtual void attack() = 0;
     virtual void loadTexture() = 0;
     virtual Texture &getTexture() { return tower_texture; }
@@ -31,12 +31,13 @@ public:
     virtual int getY() { return y; }
     void drawRange(RenderWindow &window);
     virtual ~defendTower() = default;
+    void setAttackers(attackers *attackers_ptr) { attacker_ref = attackers_ptr; }
 };
 
 class normalTower : public defendTower
 {
 public:
-    normalTower(int x_, int y_, shared_ptr<gameBoard> board_, shared_ptr<attackers> attacker_);
+    normalTower(int x_, int y_, shared_ptr<gameBoard> board_);
     void attack() override;
     void loadTexture() override;
 };
@@ -44,7 +45,7 @@ public:
 class iceTower : public defendTower
 {
 public:
-    iceTower(int x_, int y_, shared_ptr<gameBoard> board_, shared_ptr<attackers> attacker_);
+    iceTower(int x_, int y_, shared_ptr<gameBoard> board_);
     void attack() override;
     void loadTexture() override;
 };
@@ -52,7 +53,7 @@ public:
 class bombTower : public defendTower
 {
 public:
-    bombTower(int x_, int y_, shared_ptr<gameBoard> board_, shared_ptr<attackers> attacker_);
+    bombTower(int x_, int y_, shared_ptr<gameBoard> board_);
     void attack() override;
     void loadTexture() override;
 };
@@ -61,19 +62,21 @@ class defendTowerManager
 {
 private:
     shared_ptr<gameBoard> board;
-    shared_ptr<attackers> attacker_ref;
+    attackers *attacker_ref;
     vector<shared_ptr<normalTower>> normal_towers;
     vector<shared_ptr<iceTower>> ice_towers;
     vector<shared_ptr<bombTower>> bomb_towers;
     vector<shared_ptr<defendTower>> towers;
 
 public:
-    defendTowerManager(shared_ptr<gameBoard> game_board, shared_ptr<attackers> attacker);
+    defendTowerManager(shared_ptr<gameBoard> game_board, attackers *attack);
     void createNormalTower(int x, int y);
     void createIceTower(int x, int y);
     void createBombTower(int x, int y);
     void updateTowers();
     void drawTowers(RenderWindow &window);
+    void addCreatedDrones(vector<shared_ptr<defendTower>> towers);
+    attackers *getAttackers() { return attacker_ref; }
 };
 
 #endif

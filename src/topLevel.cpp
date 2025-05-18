@@ -2,7 +2,10 @@
 #include "topLevel.h"
 using namespace std;
 
-topLevel::topLevel() : board(make_shared<gameBoard>()), attacker(board, {{0, 0}}, this) {}
+topLevel::topLevel() 
+    : board(make_shared<gameBoard>()), 
+      attacker(board, {{0, 0}}, this), 
+      defence_system(board, &attacker) {}
 
 shared_ptr<gameBoard> topLevel::getGameBoard()
 {
@@ -26,6 +29,8 @@ void topLevel::displayGame()
     board->getGameWindow().clear();
     board->drawWindow();
     attacker.updateDronesPosition(game_clock.getElapsedTime().asSeconds());
+    board->drawDeployRange();
+    defence_system.drawTowers(board->getGameWindow());
     attacker.drawDrones();
     board->getGameWindow().display();
 }
@@ -42,8 +47,13 @@ void topLevel::runGame()
             current_wave_index++;
             wave_clock.restart();
         }
+        addTowersToDefender();
         displayGame();
     }
+}
+
+void topLevel::addTowersToDefender(){
+    defence_system.addCreatedDrones(board->getAllCreatedTowers());
 }
 
 void topLevel::game()

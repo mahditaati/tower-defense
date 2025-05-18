@@ -42,6 +42,13 @@ void attackers::drawDrones()
     }
 }
 
+vector<shared_ptr<drone>> attackers::getAllDrones() {
+    vector<shared_ptr<drone>> drones;
+    drones.insert(drones.end(), normal_drones.begin(), normal_drones.end());
+    drones.insert(drones.end(), level_2_drones.begin(), level_2_drones.end());
+    return drones;
+}
+
 Vector2f drone::getDronePosition()
 {
     float x_ = static_cast<float>(x), y_ = static_cast<float>(y);
@@ -153,6 +160,10 @@ void drone::setDronePosition(float game_clock_time)
 {
     if (last_updated_time == 0)
         setLastUpdateTime(game_clock_time - spawn_clock.getElapsedTime().asSeconds());
+    if ((spawn_clock.getElapsedTime().asSeconds() - freeze_time_start) <= freeze_duration)
+        return;
+    else
+        frozen = false;
     x += v_x_ * (game_clock_time - last_updated_time);
     y += v_y_ * (game_clock_time - last_updated_time);
     int current_grid_x = static_cast<int>(x) / board->getTileSize();
@@ -247,6 +258,13 @@ void drone::setDronePosition(float game_clock_time)
     setLastUpdateTime(game_clock_time);
 }
 
+void drone::freeze(float duration)
+{
+    frozen = true;
+    freeze_duration = duration;
+    freeze_time_start = spawn_clock.getElapsedTime().asSeconds();
+}
+
 void attackers::setupAttackWave(Clock &game_clock)
 {
     getPathFromBoard();
@@ -303,6 +321,8 @@ drone::drone(int x_, int y_, int v_x, int v_y, shared_ptr<gameBoard> board, vect
     x = x_, y = y_, v_x_ = v_x, v_y_ = v_y, last_updated_time = 0;
     last_visited_sell = board->getStartPoint();
     current_cell = *path.begin();
+    frozen = false;
+    freeze_time_start = 0, freeze_duration = 0;
 }
 
 void drone::setVelocity(int v, char ch)
