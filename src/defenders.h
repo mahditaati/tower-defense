@@ -1,82 +1,85 @@
 #ifndef DEFENDERS_H
 #define DEFENDERS_H
 
+#include "attack.h"
+#include "bullet.h"
+#include <SFML/Graphics.hpp>
 #include <memory>
 #include <vector>
-#include <SFML/Graphics.hpp>
-#include "attack.h"
 
-using namespace sf;
-using namespace std;
 class gameBoard;
 
 class defendTower
 {
 protected:
-    int x, y;
+    sf::Vector2f position;
+    int tile_size;
     float range;
-    int damage;
-    float fireRate;
-    Texture tower_texture;
-    CircleShape rangeCircle;
-    shared_ptr<gameBoard> game_board;
-    attackers *attacker_ref;
+    float reload_time;
+    float time_since_shot;
+    const sf::Texture *tower_texture;
+    sf::CircleShape range_circle;
+
+    bool isInRange(const std::shared_ptr<drone> &target) const;
+    float distanceTo(sf::Vector2f point) const;
+    std::shared_ptr<drone> findClosestDrone(const std::vector<std::shared_ptr<drone>> &drones, bool skip_frozen) const;
 
 public:
-    defendTower(int x_, int y_, shared_ptr<gameBoard> board_);
-    virtual void attack() = 0;
-    virtual void loadTexture() = 0;
-    virtual Texture &getTexture() { return tower_texture; }
-    virtual int getX() { return x; }
-    virtual int getY() { return y; }
-    void drawRange(RenderWindow &window);
+    defendTower(sf::Vector2f position_, int tile_size_, float range_, float reload_time_, const sf::Texture *texture);
     virtual ~defendTower() = default;
-    void setAttackers(attackers *attackers_ptr) { attacker_ref = attackers_ptr; }
+    virtual std::shared_ptr<bullet> attack(const std::vector<std::shared_ptr<drone>> &drones) = 0;
+    void update(float dt, const std::vector<std::shared_ptr<drone>> &drones, std::vector<std::shared_ptr<bullet>> &bullets);
+    void draw(sf::RenderWindow &window);
+    void drawRange(sf::RenderWindow &window);
 };
 
 class normalTower : public defendTower
 {
 public:
-    normalTower(int x_, int y_, shared_ptr<gameBoard> board_);
-    void attack() override;
-    void loadTexture() override;
+    normalTower(sf::Vector2f position_, int tile_size_, const sf::Texture *texture);
+    std::shared_ptr<bullet> attack(const std::vector<std::shared_ptr<drone>> &drones) override;
 };
 
 class iceTower : public defendTower
 {
 public:
-    iceTower(int x_, int y_, shared_ptr<gameBoard> board_);
-    void attack() override;
-    void loadTexture() override;
+    iceTower(sf::Vector2f position_, int tile_size_, const sf::Texture *texture);
+    std::shared_ptr<bullet> attack(const std::vector<std::shared_ptr<drone>> &drones) override;
 };
 
 class bombTower : public defendTower
 {
 public:
-    bombTower(int x_, int y_, shared_ptr<gameBoard> board_);
-    void attack() override;
-    void loadTexture() override;
+    bombTower(sf::Vector2f position_, int tile_size_, const sf::Texture *texture);
+    std::shared_ptr<bullet> attack(const std::vector<std::shared_ptr<drone>> &drones) override;
+};
+
+struct explosion
+{
+    sf::Vector2f position;
+    float age;
 };
 
 class defendTowerManager
 {
 private:
-    shared_ptr<gameBoard> board;
+    std::shared_ptr<gameBoard> board;
     attackers *attacker_ref;
-    vector<shared_ptr<normalTower>> normal_towers;
-    vector<shared_ptr<iceTower>> ice_towers;
-    vector<shared_ptr<bombTower>> bomb_towers;
-    vector<shared_ptr<defendTower>> towers;
+    std::vector<std::shared_ptr<bullet>> bullets;
+    std::vector<explosion> explosions;
+    sf::Texture normal_bullet_texture, ice_bullet_texture, bomb_texture;
+
+    void hitTarget(const bullet &arrived_bullet);
+    void updateBullets(float dt);
+    void updateExplosions(float dt);
+    void drawBullets(sf::RenderWindow &window);
+    void drawExplosions(sf::RenderWindow &window);
 
 public:
-    defendTowerManager(shared_ptr<gameBoard> game_board, attackers *attack);
-    void createNormalTower(int x, int y);
-    void createIceTower(int x, int y);
-    void createBombTower(int x, int y);
-    void updateTowers();
-    void drawTowers(RenderWindow &window);
-    void addCreatedDrones(vector<shared_ptr<defendTower>> towers);
-    attackers *getAttackers() { return attacker_ref; }
+    defendTowerManager(std::shared_ptr<gameBoard> game_board, attackers *attack);
+    void loadTextures();
+    void update(float dt);
+    void draw(sf::RenderWindow &window);
 };
 
 #endif
