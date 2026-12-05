@@ -65,7 +65,7 @@ Run it from the repo folder, because it reads `grid.txt` and `assets/` from the 
 ## Assets
 
 - Bullet and bomb images (`normalBullet.png`, `iceBullet.png`, `bomb.png`) come from the course's starter files.
-- Font: BigBlue Terminal from Nerd Fonts (SIL Open Font License).
+- Font: BigBlueTerm437 Nerd Font, (c) 2015 VileR, licensed under CC BY-SA 4.0.
 - The background music was made for this repo.
 
 ## Team
