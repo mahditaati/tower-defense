@@ -5,22 +5,39 @@
 #include "gameBoard.h"
 #include "attack.h"
 #include "defenders.h"
+#include <SFML/Audio.hpp>
+#include <SFML/Graphics.hpp>
 #include <memory>
+
+enum class GameState
+{
+    Running,
+    Won,
+    Lost
+};
 
 class topLevel
 {
 private:
-    shared_ptr<gameBoard> board;
+    std::shared_ptr<gameBoard> board;
     attackers attacker;
-    Clock game_clock;
     defendTowerManager defence_system;
+    sf::Clock frame_clock;
+    sf::Music music;
+    sf::Font font;
+    GameState state;
+
+    void handleEvents();
+    void update(float dt);
+    void checkGameOver();
+    void displayGame();
+    void drawEndScreen();
+    void startMusic();
+
 public:
     topLevel();
-    shared_ptr<gameBoard> getGameBoard();
-    void addTowersToDefender();
     void runGame();
     void game();
-    void displayGame();
 };
 
 #endif
