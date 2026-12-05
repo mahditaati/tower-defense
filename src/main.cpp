@@ -1,4 +1,4 @@
-#include "main.h"
+#include "general.h"
 #include "topLevel.h"
 
 int main()

@@ -1,25 +1,37 @@
 CXX = g++
-CXXFLAGS = -Wall -std=c++17 
-SFML_FLAGS = -lsfml-graphics -lsfml-window -lsfml-system
+CXXFLAGS = -std=c++20 -Wall -Wextra -O2
+LDLIBS = -lsfml-graphics -lsfml-window -lsfml-audio -lsfml-system
 
-EXECUTABLE = game
+ifdef SFML_DIR
+CXXFLAGS += -I$(SFML_DIR)/include
+LDFLAGS += -L$(SFML_DIR)/lib -Wl,-rpath,$(SFML_DIR)/lib
+endif
 
 SRC_DIR = src
-SOURCES = $(wildcard $(SRC_DIR)/*.cpp)
-HEADERS = $(wildcard $(SRC_DIR)/*.h)
+BUILD_DIR = build
+TARGET = tower-defense
 
-OBJECTS = $(SOURCES:.cpp=.o)
+SRCS = $(wildcard $(SRC_DIR)/*.cpp)
+OBJS = $(patsubst $(SRC_DIR)/%.cpp,$(BUILD_DIR)/%.o,$(SRCS))
+DEPS = $(OBJS:.o=.d)
 
-all: $(EXECUTABLE)
+all: $(TARGET)
 
-$(EXECUTABLE): $(OBJECTS)
-    $(CXX) $(CXXFLAGS) -o $@ $^ $(SFML_FLAGS)
+$(TARGET): $(OBJS)
+	$(CXX) $(CXXFLAGS) $(OBJS) -o $(TARGET) $(LDFLAGS) $(LDLIBS)
 
-$(SRC_DIR)/%.o: $(SRC_DIR)/%.cpp $(HEADERS)
-    $(CXX) $(CXXFLAGS) -c $< -o $@
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.cpp | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
+
+$(BUILD_DIR):
+	mkdir -p $(BUILD_DIR)
+
+run: $(TARGET)
+	./$(TARGET)
 
 clean:
-    rm -f $(EXECUTABLE) $(OBJECTS)
+	rm -rf $(BUILD_DIR) $(TARGET)
 
-run: $(EXECUTABLE)
-    ./$(EXECUTABLE)
+-include $(DEPS)
+
+.PHONY: all run clean

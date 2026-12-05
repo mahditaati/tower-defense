@@ -36,3 +36,8 @@
 
 # vscode
 .vscode
+
+# build
+build/
+tower-defense
+.DS_Store
