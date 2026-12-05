@@ -1,372 +1,236 @@
 #include "attack.h"
-#include "general.h"
-#include <SFML/Graphics.hpp>
-#include <SFML/System/Vector2.hpp>
-#include "topLevel.h"
+#include "gameBoard.h"
+#include <algorithm>
+#include <cmath>
+#include <iostream>
 
 using namespace std;
+using namespace sf;
 
-extern const vector<AttackWave> ATTACKING_PLAN;
-
-namespace sf
+drone::drone(const vector<Vector2f> &drone_path, float speed_, const Texture *texture)
+    : position(drone_path[0]), path(drone_path), next_cell(1), speed(speed_), freeze_time_left(0), dead(false), drone_texture(texture)
 {
-    bool operator<(const sf::Vector2<int> &left, const sf::Vector2<int> &right)
+}
+
+normalDrone::normalDrone(const vector<Vector2f> &drone_path, float speed_, const Texture *texture)
+    : drone(drone_path, speed_, texture)
+{
+}
+
+lvl2Drone::lvl2Drone(const vector<Vector2f> &drone_path, float speed_, const Texture *texture)
+    : drone(drone_path, speed_, texture)
+{
+}
+
+void drone::update(float dt)
+{
+    if (freeze_time_left > 0)
     {
-        if (left.x != right.x)
-        {
-            return left.x < right.x;
-        }
-        return left.y < right.y;
-    }
-}
-
-void attackers::drawDrones()
-{
-    for (auto &drone_ : normal_drones)
-    {
-        Sprite drone_sprite;
-        drone_sprite.setTexture(drone_->getDroneTexture());
-        drone_sprite.setPosition(drone_->getDronePosition());
-        int tile_size = drone_->board->getTileSize();
-        drone_sprite.setScale(tile_size * 0.5 / drone_->getDroneTexture().getSize().x, tile_size * 0.5 / drone_->getDroneTexture().getSize().y);
-        drone_->board->getGameWindow().draw(drone_sprite);
-    }
-    for (auto &drone_ : level_2_drones)
-    {
-        Sprite drone_sprite;
-        drone_sprite.setTexture(drone_->getDroneTexture());
-        drone_sprite.setPosition(drone_->getDronePosition());
-        int tile_size = drone_->board->getTileSize();
-        drone_sprite.setScale(tile_size * 0.9 / drone_->getDroneTexture().getSize().x, tile_size * 0.9 / drone_->getDroneTexture().getSize().y);
-        drone_->board->getGameWindow().draw(drone_sprite);
-    }
-}
-
-vector<shared_ptr<drone>> attackers::getAllDrones() {
-    vector<shared_ptr<drone>> drones;
-    drones.insert(drones.end(), normal_drones.begin(), normal_drones.end());
-    drones.insert(drones.end(), level_2_drones.begin(), level_2_drones.end());
-    return drones;
-}
-
-Vector2f drone::getDronePosition()
-{
-    float x_ = static_cast<float>(x), y_ = static_cast<float>(y);
-    return Vector2f(x_, y_);
-}
-
-attackers::attackers(shared_ptr<gameBoard> game_board, vector<Vector2i> drone_path, topLevel *top_level)
-{
-    board = game_board;
-    path = drone_path;
-    top_level_pointer = top_level;
-}
-
-const Texture &drone::getDroneTexture()
-{
-    return drone_texture;
-}
-
-void attackers::getPathFromBoard()
-{
-    vector<Vector2i> found_path;
-    board->findThePath(board->getStartPoint(), board->getFinishPoint(), found_path);
-    path = found_path;
-}
-
-void attackers::updateDronesPosition(float time)
-{
-    for (auto &d : normal_drones)
-        d->setDronePosition(time);
-    for (auto &d : level_2_drones)
-        d->setDronePosition(time);
-    for (auto it = normal_drones.begin(); it != normal_drones.end();)
-    {
-        if ((*it)->isDronePathOver())
-        {
-            board->decreseHealth(NORMAL_DRONE_DAMAGE);
-            it = normal_drones.erase(it);
-        }
-        else
-            it++;
-    }
-    for (auto it = level_2_drones.begin(); it != level_2_drones.end();)
-    {
-        if ((*it)->isDronePathOver())
-        {
-            board->decreseHealth(LVL2_DRONE_DAMAGE);
-            it = level_2_drones.erase(it);
-        }
-        else
-            it++;
-    }
-}
-
-void drone::setLastUpdateTime(float time)
-{
-    last_updated_time = time;
-}
-
-char drone::turnDirection(Vector2i current)
-{
-    if (v_x_)
-    {
-        for (vector<Vector2i>::iterator it = path.begin(); it != path.end(); it++)
-            if (*it == last_visited_sell && *(++it) == current)
-            {
-                it++;
-                if (it->y == current.y)
-                    return 'f';
-                else if (it->y == current.y + 1)
-                    return 'u';
-                else if (it->y == current.y - 1)
-                    return 'd';
-            }
-    }
-    else
-    {
-        for (vector<Vector2i>::iterator it = path.begin(); it != path.end(); it++)
-            if (*it == last_visited_sell && *(++it) == current)
-            {
-                it++;
-                if (it->x == current.x)
-                    return 'f';
-                else if (it->x == current.x + 1)
-                    return 'r';
-                else if (it->x == current.x - 1)
-                    return 'l';
-            }
-    }
-    return 'z';
-}
-
-bool lvl2Drone::isDronePathOver()
-{
-    if (current_cell == board->getFinishPoint())
-        if (abs(x - SCREEN_WIDTH) < 0.5f * STARTING_VELOCITY || abs(y - SCREEN_HEIGHT) < 0.5f * STARTING_VELOCITY)
-            return true;
-    return false;
-}
-
-bool normalDrone::isDronePathOver()
-{
-    if (current_cell == board->getFinishPoint())
-        if (abs(x - SCREEN_WIDTH) < STARTING_VELOCITY || abs(y - SCREEN_HEIGHT) < STARTING_VELOCITY)
-            return true;
-    return false;
-}
-
-void drone::setDronePosition(float game_clock_time)
-{
-    if (last_updated_time == 0)
-        setLastUpdateTime(game_clock_time - spawn_clock.getElapsedTime().asSeconds());
-    if ((spawn_clock.getElapsedTime().asSeconds() - freeze_time_start) <= freeze_duration)
+        freeze_time_left -= dt;
         return;
-    else
-        frozen = false;
-    x += v_x_ * (game_clock_time - last_updated_time);
-    y += v_y_ * (game_clock_time - last_updated_time);
-    int current_grid_x = static_cast<int>(x) / board->getTileSize();
-    int current_grid_y = static_cast<int>(y) / board->getTileSize() - HEADER_HEIGHT;
-    Vector2i current = {current_grid_x, current_grid_y};
-    if (current != board->getStartPoint() && current != *path.begin() && current != current_cell)
-    {
-        last_visited_sell = current_cell;
-        current_cell = current;
     }
-    if (v_x_ > 0 && (static_cast<int>(x) % board->getTileSize()) > static_cast<int>(board->getTileSize() * 0.55))
+    float distance = speed * dt;
+    while (distance > 0 && next_cell < path.size())
     {
-        char turn = turnDirection(current);
-        if (turn != 'f')
+        Vector2f direction = path[next_cell] - position;
+        float length = sqrt(direction.x * direction.x + direction.y * direction.y);
+        if (length <= distance)
         {
-            switch (turn)
-            {
-            case 'u':
-                v_x_ = 0;
-                v_y_ = STARTING_VELOCITY;
-                break;
-            case 'd':
-                v_x_ = 0;
-                v_y_ = -STARTING_VELOCITY;
-                break;
-            default:
-                break;
-            }
+            position = path[next_cell];
+            distance -= length;
+            next_cell++;
+        }
+        else
+        {
+            position += direction / length * distance;
+            distance = 0;
         }
     }
-    else if (v_x_ < 0 && (static_cast<int>(x) % board->getTileSize()) < static_cast<int>(board->getTileSize() * 0.45))
-    {
-        char turn = turnDirection(current);
-        if (turn != 'f')
-        {
-            switch (turn)
-            {
-            case 'u':
-                v_x_ = 0;
-                v_y_ = STARTING_VELOCITY;
-                break;
-            case 'd':
-                v_x_ = 0;
-                v_y_ = -STARTING_VELOCITY;
-                break;
-            default:
-                break;
-            }
-        }
-    }
-    else if (v_y_ > 0 && (static_cast<int>(y) % board->getTileSize()) > static_cast<int>(board->getTileSize() * 0.55))
-    {
-        char turn = turnDirection(current);
-        if (turn != 'f')
-        {
-            switch (turn)
-            {
-            case 'l':
-                v_y_ = 0;
-                v_x_ = -STARTING_VELOCITY;
-                break;
-            case 'r':
-                v_y_ = 0;
-                v_x_ = STARTING_VELOCITY;
-                break;
-            default:
-                break;
-            }
-        }
-    }
-    else if (v_y_ < 0 && (static_cast<int>(y) % board->getTileSize()) < static_cast<int>(board->getTileSize() * 0.45))
-    {
-        char turn = turnDirection(current);
-        if (turn != 'f')
-        {
-            switch (turn)
-            {
-            case 'l':
-                v_y_ = 0;
-                v_x_ = -STARTING_VELOCITY;
-                break;
-            case 'r':
-                v_y_ = 0;
-                v_x_ = STARTING_VELOCITY;
-                break;
-            default:
-                break;
-            }
-        }
-    }
-
-    setLastUpdateTime(game_clock_time);
 }
 
 void drone::freeze(float duration)
 {
-    frozen = true;
-    freeze_duration = duration;
-    freeze_time_start = spawn_clock.getElapsedTime().asSeconds();
+    freeze_time_left = duration;
 }
 
-void attackers::setupAttackWave(Clock &game_clock)
+void drone::kill()
 {
-    getPathFromBoard();
-    srand(time(0));
-    Clock wave_clock;
-    static int wave_index = 0;
-    if (wave_index >= (int)ATTACKING_PLAN.size())
-    {
-        cout << "All waves completed!" << endl; // waves are all completed fix the win message
+    dead = true;
+}
+
+void drone::placeOnPath(Vector2f position_, size_t next_cell_)
+{
+    position = position_;
+    next_cell = next_cell_;
+}
+
+void drone::moveBack(float distance)
+{
+    if (next_cell == 0)
         return;
-    }
-    const AttackWave &current_wave = ATTACKING_PLAN[wave_index];
-    int random_part = current_wave.enemyLaunchGapMs.second - current_wave.enemyLaunchGapMs.first;
-    if (current_wave.enemiesCount.find("Normal") != current_wave.enemiesCount.end())
-    {
-        int normal_count = current_wave.enemiesCount.at("Normal"), index = 0;
-        int pause_time = (rand() % random_part) + current_wave.enemyLaunchGapMs.first;
-        while (index < normal_count)
-        {
-            top_level_pointer->displayGame();
-            if (wave_clock.getElapsedTime().asMilliseconds() > pause_time)
-            {
-                pause_time = (rand() % random_part) + current_wave.enemyLaunchGapMs.first;
-                createNormalDrone(wave_index);
-                updateDronesPosition(game_clock.getElapsedTime().asSeconds());
-                wave_clock.restart();
-                index++;
-            }
-        }
-    }
+    Vector2f direction = position - path[next_cell - 1];
+    float length = sqrt(direction.x * direction.x + direction.y * direction.y);
+    if (length == 0)
+        return;
+    position -= direction / length * min(distance, length);
+}
 
-    if (current_wave.enemiesCount.find("Pregnant") != current_wave.enemiesCount.end())
-    {
-        int lvl_2_count = current_wave.enemiesCount.at("Pregnant"), index = 0;
-        int pause_time = (rand() % random_part) + current_wave.enemyLaunchGapMs.first;
-        while (index < lvl_2_count)
-        {
-            top_level_pointer->displayGame();
-            if (wave_clock.getElapsedTime().asMilliseconds() > pause_time)
-            {
-                pause_time = (rand() % random_part) + current_wave.enemyLaunchGapMs.first;
-                createLvl2Drone(wave_index);
-                updateDronesPosition(game_clock.getElapsedTime().asSeconds());
-                wave_clock.restart();
-                index++;
-            }
-        }
-    }
+bool drone::isDronePathOver() const
+{
+    return next_cell >= path.size();
+}
+
+void drone::draw(RenderWindow &window, int tile_size)
+{
+    Sprite drone_sprite(*drone_texture);
+    Vector2u texture_size = drone_texture->getSize();
+    drone_sprite.setOrigin(texture_size.x / 2.0f, texture_size.y / 2.0f);
+    drone_sprite.setScale(getSize() * tile_size / texture_size.x, getSize() * tile_size / texture_size.y);
+    drone_sprite.setPosition(position);
+    if (isFrozen())
+        drone_sprite.setColor(Color(120, 200, 255));
+    window.draw(drone_sprite);
+}
+
+attackers::attackers(shared_ptr<gameBoard> game_board)
+    : board(game_board), random_engine(random_device{}())
+{
+    spawn_timer = 0, next_spawn_gap = 0, wave_gap_timer = 0;
+    wave_index = 0;
+}
+
+void attackers::loadTextures()
+{
+    if (!normal_drone_texture.loadFromFile(NORMAL_DRONE_TEXTURE_ADDRESS))
+        cerr << "Error: Failed to load " << NORMAL_DRONE_TEXTURE_ADDRESS << endl;
+    if (!lvl2_drone_texture.loadFromFile(LVL2_DRONE_TEXTURE_ADDRESS))
+        cerr << "Error: Failed to load " << LVL2_DRONE_TEXTURE_ADDRESS << endl;
+}
+
+void attackers::getPathFromBoard()
+{
+    path.clear();
+    vector<Vector2i> cells = board->findThePath();
+    for (auto it = cells.begin(); it != cells.end(); it++)
+        path.push_back(board->tileCenter(*it));
+}
+
+float attackers::randomLaunchGap()
+{
+    uniform_int_distribution<int> gap(launch_gap_ms.first, launch_gap_ms.second);
+    return gap(random_engine) / 1000.0f;
+}
+
+void attackers::startWave()
+{
+    const AttackWave &wave = ATTACKING_PLAN[wave_index];
+    for (auto it = wave.enemiesCount.begin(); it != wave.enemiesCount.end(); it++)
+        for (int i = 0; i < it->second; i++)
+            spawn_queue.push_back(it->first);
+    shuffle(spawn_queue.begin(), spawn_queue.end(), random_engine);
+    launch_gap_ms = wave.enemyLaunchGapMs;
+    next_spawn_gap = 0;
+    spawn_timer = 0;
     wave_index++;
+    board->setWave(wave_index, ATTACKING_PLAN.size());
 }
 
-drone::drone(int x_, int y_, int v_x, int v_y, shared_ptr<gameBoard> board, vector<Vector2i> path, topLevel *topLvl) : attackers(board, path, topLvl)
+shared_ptr<drone> attackers::createDrone(const string &type)
 {
-    x = x_, y = y_, v_x_ = v_x, v_y_ = v_y, last_updated_time = 0;
-    last_visited_sell = board->getStartPoint();
-    current_cell = *path.begin();
-    frozen = false;
-    freeze_time_start = 0, freeze_duration = 0;
+    float speed = DRONE_SPEED * board->getTileSize();
+    if (type == NORMAL_DRONE_NAME)
+        return make_shared<normalDrone>(path, speed, &normal_drone_texture);
+    if (type == LVL2_DRONE_NAME)
+        return make_shared<lvl2Drone>(path, speed, &lvl2_drone_texture);
+    cerr << "Error: unknown drone type " << type << endl;
+    return nullptr;
 }
 
-void drone::setVelocity(int v, char ch)
+void attackers::spawnQueuedDrone()
 {
-    if (ch == X)
-        v_x_ = v;
-    else
-        v_y_ = v;
+    shared_ptr<drone> new_drone = createDrone(spawn_queue.back());
+    spawn_queue.pop_back();
+    if (new_drone)
+        drones.push_back(new_drone);
+    spawn_timer = 0;
+    next_spawn_gap = randomLaunchGap();
 }
 
-normalDrone::normalDrone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path, topLevel *topLvl) : drone(board_->getStartPoint().x * board_->getTileSize(), (board_->getStartPoint().y + HEADER_HEIGHT) * board_->getTileSize(), 0, 0, board_, drone_path, topLvl)
+void attackers::update(float dt)
 {
-    health = NORMAL_DRONE_HEALTH;
-    takedown_reward = NORMAL_DRONE_TAKEDOWN_REWARD;
-    if (!drone_texture.loadFromFile(NORMAL_DRONE_TEXTURE_ADDRESS))
-        cerr << "Error : filed to load drone picture" << endl;
-    game_board = board;
+    if (!spawn_queue.empty())
+    {
+        spawn_timer += dt;
+        if (spawn_timer >= next_spawn_gap)
+            spawnQueuedDrone();
+    }
+    else if (drones.empty() && wave_index < (int)ATTACKING_PLAN.size())
+    {
+        wave_gap_timer += dt;
+        if (wave_gap_timer >= WAVE_LAUNCH_GAP_SECS)
+        {
+            wave_gap_timer = 0;
+            startWave();
+        }
+    }
+    for (auto &d : drones)
+        d->update(dt);
+    removeFinishedDrones();
 }
 
-lvl2Drone::lvl2Drone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path, topLevel *topLvl) : drone(board_->getStartPoint().x * board_->getTileSize(), (board_->getStartPoint().y + HEADER_HEIGHT) * board_->getTileSize(), 0, 0, board_, drone_path, topLvl)
+void attackers::removeFinishedDrones()
 {
-    health = NORMAL_DRONE_HEALTH;
-    takedown_reward = NORMAL_DRONE_TAKEDOWN_REWARD;
-    if (!drone_texture.loadFromFile(LVL2_DRONE_TEXTURE_ADDRESS))
-        cerr << "Error : filed to load drone picture" << endl;
-    game_board = board;
+    for (auto it = drones.begin(); it != drones.end();)
+    {
+        if ((*it)->isDead())
+            it = drones.erase(it);
+        else if ((*it)->isDronePathOver())
+        {
+            board->updateHealth(-(*it)->getDamage());
+            it = drones.erase(it);
+        }
+        else
+            it++;
+    }
 }
 
-void attackers::createNormalDrone(int wave_index)
+void attackers::killDrone(shared_ptr<drone> target)
 {
-    shared_ptr<normalDrone> new_normal_drone = make_shared<normalDrone>(board, path, top_level_pointer);
-    if (board->getStartPoint().x == path[wave_index + 1].x)
-        new_normal_drone->setVelocity(STARTING_VELOCITY, Y);
-    else
-        new_normal_drone->setVelocity(STARTING_VELOCITY, X);
-    normal_drones.push_back(new_normal_drone);
+    if (target->isDead())
+        return;
+    target->kill();
+    board->updateCoins(target->getTakedownReward());
+    if (!target->hasChildren())
+        return;
+    for (int i = 0; i < LVL2_DRONE_CHILDREN; i++)
+    {
+        shared_ptr<drone> child = createDrone(NORMAL_DRONE_NAME);
+        child->placeOnPath(target->getDronePosition(), target->getNextCell());
+        child->moveBack(i * CHILD_DRONE_GAP * board->getTileSize());
+        drones.push_back(child);
+    }
 }
 
-void attackers::createLvl2Drone(int wave_index)
+void attackers::killDronesAround(Vector2f center, float radius)
 {
-    shared_ptr<lvl2Drone> new_level_2_drone = make_shared<lvl2Drone>(board, path, top_level_pointer);
-    if (board->getStartPoint().x == path[wave_index + 1].x)
-        new_level_2_drone->setVelocity(STARTING_VELOCITY, Y);
-    else
-        new_level_2_drone->setVelocity(STARTING_VELOCITY, X);
-    level_2_drones.push_back(new_level_2_drone);
+    vector<shared_ptr<drone>> targets;
+    for (auto &d : drones)
+    {
+        Vector2f distance = d->getDronePosition() - center;
+        if (!d->isDead() && distance.x * distance.x + distance.y * distance.y <= radius * radius)
+            targets.push_back(d);
+    }
+    for (auto &target : targets)
+        killDrone(target);
+}
+
+bool attackers::areAllWavesOver() const
+{
+    return wave_index == (int)ATTACKING_PLAN.size() && spawn_queue.empty() && drones.empty();
+}
+
+void attackers::drawDrones(RenderWindow &window)
+{
+    for (auto &d : drones)
+        d->draw(window, board->getTileSize());
 }

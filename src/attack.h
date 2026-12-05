@@ -3,96 +3,94 @@
 
 #include "general.h"
 #include "waveConfigs.h"
-#include <SFML/System/Vector2.hpp>
-#include <memory>
-#include <cstdlib>
 #include <SFML/Graphics.hpp>
-#include <ctime>
-#include <chrono>
-#include <thread>
+#include <memory>
+#include <random>
+#include <string>
 #include <vector>
 
-using namespace sf;
-using namespace std;
-
-// Forward declaration of gameBoard
 class gameBoard;
-class topLevel;
-class drone;
-class normalDrone;
-class lvl2Drone;
 
-class attackers
-{
-private:
-    vector<shared_ptr<normalDrone>> normal_drones;
-    vector<shared_ptr<lvl2Drone>> level_2_drones;
-    topLevel *top_level_pointer;
-
-protected:
-    shared_ptr<gameBoard> board;
-    vector<Vector2i> path;
-
-public:
-    attackers(shared_ptr<gameBoard> board, vector<Vector2i> drone_path, topLevel *toplvl);
-    void setupAttackWave(Clock &game_clock);
-    void createNormalDrone(int wave_index);
-    const vector<shared_ptr<normalDrone>> &getNormalDrones() const { return normal_drones; } 
-    const vector<shared_ptr<lvl2Drone>> &getLvl2Drones() const { return level_2_drones; } 
-    vector<shared_ptr<drone>> getAllDrones();
-    void createLvl2Drone(int wave_index);
-    void getPathFromBoard();
-    void updateDronesPosition(float time);
-    void drawDrones();
-};
-
-class drone : public attackers
+class drone
 {
 protected:
-    float x, y;
-    float v_x_, v_y_;
-    int health, takedown_reward;
-    Texture drone_texture;
-    shared_ptr<gameBoard> game_board;
-    bool frozen;
-    Clock spawn_clock;
-    float freeze_duration, freeze_time_start;
-    float last_updated_time;
-    Vector2i last_visited_sell, current_cell;
+    sf::Vector2f position;
+    std::vector<sf::Vector2f> path;
+    size_t next_cell;
+    float speed;
+    float freeze_time_left;
+    bool dead;
+    const sf::Texture *drone_texture;
 
 public:
-    bool isDronePathOver();
-    void setDronePosition(float dt);
-    const Texture &getDroneTexture();
-    Vector2f getDronePosition();
-    drone(int x_, int y_, int v_x, int v_y, shared_ptr<gameBoard> board, vector<Vector2i> path, topLevel *topLvl);
-    void openTemplate();
-    void freeze();
-    void move();
-    void setVelocity(int v, char ch);
-    void setLastUpdateTime(float time);
-    char turnDirection(Vector2i current);
-    void freeze(float duration);
+    drone(const std::vector<sf::Vector2f> &drone_path, float speed_, const sf::Texture *texture);
+    virtual ~drone() = default;
     void update(float dt);
-    bool isFrozen() const { return frozen; }
+    void freeze(float duration);
+    void kill();
+    void placeOnPath(sf::Vector2f position_, size_t next_cell_);
+    void moveBack(float distance);
+    bool isFrozen() const { return freeze_time_left > 0; }
+    bool isDead() const { return dead; }
+    bool isDronePathOver() const;
+    sf::Vector2f getDronePosition() const { return position; }
+    size_t getNextCell() const { return next_cell; }
+    void draw(sf::RenderWindow &window, int tile_size);
+    virtual int getTakedownReward() const = 0;
+    virtual int getDamage() const = 0;
+    virtual float getSize() const = 0;
+    virtual bool hasChildren() const { return false; }
 };
 
 class normalDrone : public drone
 {
-private:
 public:
-    normalDrone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path, topLevel *topLvl);
-    void destroy();
-    bool isDronePathOver();
+    normalDrone(const std::vector<sf::Vector2f> &drone_path, float speed_, const sf::Texture *texture);
+    int getTakedownReward() const override { return NORMAL_DRONE_TAKEDOWN_REWARD; }
+    int getDamage() const override { return NORMAL_DRONE_DAMAGE; }
+    float getSize() const override { return NORMAL_DRONE_SIZE; }
 };
 
 class lvl2Drone : public drone
 {
-private:
 public:
-    lvl2Drone(shared_ptr<gameBoard> board_, vector<Vector2i> drone_path, topLevel *topLvl);
-    void destroy();
-    bool isDronePathOver();
+    lvl2Drone(const std::vector<sf::Vector2f> &drone_path, float speed_, const sf::Texture *texture);
+    int getTakedownReward() const override { return LVL2_DRONE_TAKEDOWN_REWARD; }
+    int getDamage() const override { return LVL2_DRONE_DAMAGE; }
+    float getSize() const override { return LVL2_DRONE_SIZE; }
+    bool hasChildren() const override { return true; }
+};
+
+class attackers
+{
+private:
+    std::shared_ptr<gameBoard> board;
+    std::vector<sf::Vector2f> path;
+    std::vector<std::shared_ptr<drone>> drones;
+    sf::Texture normal_drone_texture, lvl2_drone_texture;
+    std::vector<std::string> spawn_queue;
+    std::pair<int, int> launch_gap_ms;
+    float spawn_timer, next_spawn_gap, wave_gap_timer;
+    int wave_index;
+    std::mt19937 random_engine;
+
+    void startWave();
+    void spawnQueuedDrone();
+    std::shared_ptr<drone> createDrone(const std::string &type);
+    void removeFinishedDrones();
+    float randomLaunchGap();
+
+public:
+    attackers(std::shared_ptr<gameBoard> game_board);
+    void loadTextures();
+    void getPathFromBoard();
+    void update(float dt);
+    void drawDrones(sf::RenderWindow &window);
+    const std::vector<std::shared_ptr<drone>> &getAllDrones() const { return drones; }
+    void killDrone(std::shared_ptr<drone> target);
+    void killDronesAround(sf::Vector2f center, float radius);
+    bool areAllWavesOver() const;
+    int getWaveNumber() const { return wave_index; }
 };
 
 #endif
