@@ -1,35 +1,36 @@
 #include "gameBoard.h"
-#include <SFML/Graphics.hpp>
 #include "defenders.h"
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
 
 using namespace std;
 using namespace sf;
 
 gameBoard::gameBoard()
-    : animated_coin(COIN_SPRITE_SHEET_PATH, Vector2f(10, 10), 6, 0.1f)
+    : animated_coin(COIN_SPRITE_SHEET_PATH, Vector2f(10, 10))
 {
     grid_width = 0, grid_height = 0, tile_size = 0;
     coins = PLAYER_STARTING_BUDGET;
     health = PLAYER_HEALTH;
-    game_window = nullptr;
+    selected_tower_type = TowerType::None;
 }
 
-gameBoard::~gameBoard()
+RenderWindow &gameBoard::getGameWindow() { return game_window; }
+
+void gameBoard::loadTexture(Texture &texture, const string &file_address)
 {
-    if (game_window)
-    {
-        delete game_window;
-    }
+    if (!texture.loadFromFile(file_address))
+        cerr << "Error: Failed to load " << file_address << endl;
 }
-
-RenderWindow &gameBoard::getGameWindow() { return *game_window; }
 
 void gameBoard::createHeader()
 {
     int textureWidth = header_texture.getSize().x;
     Sprite tile_sprite;
     tile_sprite.setTexture(header_texture);
-    tile_sprite.setScale(static_cast<float>(tile_size) * (grid_width + RIGHT_SIDE_PANEL_WIDTH) / textureWidth, static_cast<float>(tile_size) * (grid_width + RIGHT_SIDE_PANEL_WIDTH) / textureWidth);
+    float scale = static_cast<float>(tile_size) * (grid_width + RIGHT_SIDE_PANEL_WIDTH) / textureWidth;
+    tile_sprite.setScale(scale, scale);
     tile_sprite.setPosition(0, 0);
     header_tiles.push_back(tile_sprite);
 }
@@ -40,9 +41,9 @@ void gameBoard::setRightSideSprite()
     int textureHeight = right_panel_texture.getSize().y;
     int startX = (textureWidth / 2) - ((grid_width + RIGHT_SIDE_PANEL_WIDTH) * tile_size / 2);
     int startY = (textureHeight / 2) - (HEADER_HEIGHT * tile_size / 2);
-    for (unsigned int y = HEADER_HEIGHT; y < static_cast<unsigned int>(grid_height + HEADER_HEIGHT); ++y)
+    for (int y = HEADER_HEIGHT; y < grid_height + HEADER_HEIGHT; y++)
     {
-        for (unsigned int x = grid_width; x < static_cast<unsigned int>(grid_width + RIGHT_SIDE_PANEL_WIDTH); ++x)
+        for (int x = grid_width; x < grid_width + RIGHT_SIDE_PANEL_WIDTH; x++)
         {
             Sprite tile_sprite;
             tile_sprite.setTexture(right_panel_texture);
@@ -56,12 +57,13 @@ void gameBoard::setRightSideSprite()
 
 void gameBoard::selectTower(TowerType type)
 {
-    selected_tower_type = type;
+    if (coins >= getTowerCost(type))
+        selected_tower_type = type;
 }
 
-TowerType gameBoard::getSelectedTowerType() const
+void gameBoard::cancelSelection()
 {
-    return selected_tower_type;
+    selected_tower_type = TowerType::None;
 }
 
 int gameBoard::getTileSize()
@@ -69,24 +71,48 @@ int gameBoard::getTileSize()
     return tile_size;
 }
 
+int gameBoard::getTowerCost(TowerType type)
+{
+    if (type == TowerType::Normal)
+        return NORMAL_TOWER_COST;
+    if (type == TowerType::Ice)
+        return ICE_TOWER_COST;
+    if (type == TowerType::Bomb)
+        return BOMB_TOWER_COST;
+    return 0;
+}
+
+float gameBoard::getTowerRange(TowerType type)
+{
+    if (type == TowerType::Normal)
+        return NORMAL_TOWER_RANGE * tile_size;
+    if (type == TowerType::Ice)
+        return ICE_TOWER_RANGE * tile_size;
+    if (type == TowerType::Bomb)
+        return BOMB_TOWER_RANGE * tile_size;
+    return 0;
+}
+
 void gameBoard::addBuyButtons()
 {
-    if (!normal_tower_texture.loadFromFile(NORMAL_TOWER_BUY_PNG))
-        cerr << "Error: Failed to load normal buy texture!" << endl;
-    if (!bomb_tower_texture.loadFromFile(BOMB_TOWER_BUY_PNG))
-        cerr << "Error: Failed to load bomb buy texture!" << endl;
-    if (!ice_tower_texture.loadFromFile(ICE_TOWER_BUY_PNG))
-        cerr << "Error: Failed to load ice buy texture!" << endl;
-    normal_tower_buy_sprite.setTexture(normal_tower_texture);
-    bomb_tower_buy_sprite.setTexture(bomb_tower_texture);
-    ice_tower_buy_sprite.setTexture(ice_tower_texture);
-    float scale = static_cast<float>(tile_size) * (RIGHT_SIDE_PANEL_WIDTH / 2.0f) / normal_tower_texture.getSize().x;
+    loadTexture(normal_buy_texture, NORMAL_TOWER_BUY_PNG);
+    loadTexture(bomb_buy_texture, BOMB_TOWER_BUY_PNG);
+    loadTexture(ice_buy_texture, ICE_TOWER_BUY_PNG);
+    loadTexture(tower_textures[TowerType::Normal], NORMAL_TOWER_PICTURE_ADDRESS);
+    loadTexture(tower_textures[TowerType::Ice], ICE_TOWER_PICTURE_ADDRESS);
+    loadTexture(tower_textures[TowerType::Bomb], BOMB_TOWER_PICTURE_ADDRESS);
+    normal_tower_buy_sprite.setTexture(normal_buy_texture);
+    bomb_tower_buy_sprite.setTexture(bomb_buy_texture);
+    ice_tower_buy_sprite.setTexture(ice_buy_texture);
+    float scale = static_cast<float>(tile_size) * (RIGHT_SIDE_PANEL_WIDTH / 2.0f) / normal_buy_texture.getSize().x;
+    float button_x = grid_width * tile_size + RIGHT_SIDE_PANEL_WIDTH * tile_size / 4.0f;
+    float button_height = normal_buy_texture.getSize().y * scale;
     normal_tower_buy_sprite.setScale(scale, scale);
     bomb_tower_buy_sprite.setScale(scale, scale);
     ice_tower_buy_sprite.setScale(scale, scale);
-    normal_tower_buy_sprite.setPosition((grid_width)*tile_size + RIGHT_SIDE_PANEL_WIDTH * tile_size / 4, (HEADER_HEIGHT + 1) * tile_size);
-    bomb_tower_buy_sprite.setPosition((grid_width)*tile_size + RIGHT_SIDE_PANEL_WIDTH * tile_size / 4, (HEADER_HEIGHT + 1) * tile_size + (normal_tower_texture.getSize().y * scale));
-    ice_tower_buy_sprite.setPosition((grid_width)*tile_size + RIGHT_SIDE_PANEL_WIDTH * tile_size / 4, (HEADER_HEIGHT + 1) * tile_size + (normal_tower_texture.getSize().y * scale) + (ice_tower_texture.getSize().y * scale));
+    normal_tower_buy_sprite.setPosition(button_x, (HEADER_HEIGHT + 1) * tile_size);
+    bomb_tower_buy_sprite.setPosition(button_x, (HEADER_HEIGHT + 1) * tile_size + button_height);
+    ice_tower_buy_sprite.setPosition(button_x, (HEADER_HEIGHT + 1) * tile_size + 2 * button_height);
 }
 
 void gameBoard::initializeBoard()
@@ -94,18 +120,17 @@ void gameBoard::initializeBoard()
     grid = readGridFromFile(GRID_FILE_ADDRESS);
     grid_height = grid.size();
     grid_width = grid[0].size();
-    buildableGrid.resize(grid_height);
-    for (int y = 0; y < grid_height; ++y)
+    buildable_grid.resize(grid_height);
+    for (int y = 0; y < grid_height; y++)
     {
-        buildableGrid[y].resize(grid_width);
-        for (int x = 0; x < grid_width; ++x)
-            buildableGrid[y][x] = (grid[y][x] == DEPLOYABLE_AREA);
+        buildable_grid[y].resize(grid_width);
+        for (int x = 0; x < grid_width; x++)
+            buildable_grid[y][x] = (grid[y][x] == DEPLOYABLE_AREA);
     }
     createWindow();
     createHeader();
     addBuyButtons();
     setRightSideSprite();
-    drawWindow();
     animated_coin.setCoins(coins);
     animated_coin.setHealth(health);
 }
@@ -122,63 +147,68 @@ void gameBoard::updateHealth(int amount)
     animated_coin.setHealth(health);
 }
 
-bool gameBoard::isBuildable(int x, int y){
+void gameBoard::setWave(int current_wave, int total_waves)
+{
+    animated_coin.setWave(current_wave, total_waves);
+}
+
+void gameBoard::update(float dt)
+{
+    animated_coin.update(dt);
+    if (selected_tower_type != TowerType::None && coins < getTowerCost(selected_tower_type))
+        cancelSelection();
+}
+
+bool gameBoard::isBuildable(int x, int y)
+{
     if (x < 0 || x >= grid_width || y < 0 || y >= grid_height)
         return false;
-    return buildableGrid[y][x];
+    return buildable_grid[y][x];
 }
 
 void gameBoard::setBuildable(int x, int y, bool value)
 {
     if (x >= 0 && x < grid_width && y >= 0 && y < grid_height)
-        buildableGrid[y][x] = value;
+        buildable_grid[y][x] = value;
 }
 
 void gameBoard::drawDeployRange()
 {
     if (selected_tower_type == TowerType::None)
         return;
-    Vector2i mouse_position = Mouse::getPosition(*game_window);
-    Vector2i tile_position = mouseToTile(mouse_position);
-    CircleShape rangeCircle;
-    rangeCircle.setRadius(tile_size * 2);
-    rangeCircle.setOrigin(rangeCircle.getRadius(), rangeCircle.getRadius());
-    rangeCircle.setPosition(static_cast<float>(tile_position.x * tile_size + tile_size / 2),
-                            static_cast<float>((tile_position.y + HEADER_HEIGHT) * tile_size + tile_size / 2));
+    Vector2i tile_position = mouseToTile(Mouse::getPosition(game_window));
+    Vector2f center = tileCenter(tile_position);
+    float range = getTowerRange(selected_tower_type);
+    CircleShape range_circle(range);
+    range_circle.setOrigin(range, range);
+    range_circle.setPosition(center);
     if (isBuildable(tile_position.x, tile_position.y))
-    {
-        rangeCircle.setFillColor(Color(0, 255, 0, 100));
-    }
+        range_circle.setFillColor(Color(0, 255, 0, 100));
     else
-    {
-        rangeCircle.setFillColor(Color(255, 0, 0, 100));
-    }
-    game_window->draw(rangeCircle);
+        range_circle.setFillColor(Color(255, 0, 0, 100));
+    game_window.draw(range_circle);
+
+    Texture &texture = tower_textures[selected_tower_type];
+    Sprite ghost(texture);
+    float scale = TOWER_SIZE * tile_size / max(texture.getSize().x, texture.getSize().y);
+    ghost.setOrigin(texture.getSize().x / 2.0f, texture.getSize().y / 2.0f);
+    ghost.setScale(scale, scale);
+    ghost.setPosition(center);
+    ghost.setColor(Color(255, 255, 255, 150));
+    game_window.draw(ghost);
 }
 
-void gameBoard::handleMouseClick()
+void gameBoard::handleMouseClick(Vector2i mouse_position)
 {
-    Vector2i mouse_position = Mouse::getPosition(*game_window);
-    if (normal_tower_buy_sprite.getGlobalBounds().contains(static_cast<float>(mouse_position.x), static_cast<float>(mouse_position.y)))
-    {
+    Vector2f point(static_cast<float>(mouse_position.x), static_cast<float>(mouse_position.y));
+    if (normal_tower_buy_sprite.getGlobalBounds().contains(point))
         selectTower(TowerType::Normal);
-    }
-    else if (bomb_tower_buy_sprite.getGlobalBounds().contains(static_cast<float>(mouse_position.x), static_cast<float>(mouse_position.y)))
-    {
+    else if (bomb_tower_buy_sprite.getGlobalBounds().contains(point))
         selectTower(TowerType::Bomb);
-    }
-    else if (ice_tower_buy_sprite.getGlobalBounds().contains(static_cast<float>(mouse_position.x), static_cast<float>(mouse_position.y)))
-    {
+    else if (ice_tower_buy_sprite.getGlobalBounds().contains(point))
         selectTower(TowerType::Ice);
-    }
-    else
-    {
-        if (selected_tower_type != TowerType::None)
-        {
-            placeTowerAt(mouse_position);
-            selected_tower_type = TowerType::None;
-        }
-    }
+    else if (selected_tower_type != TowerType::None && placeTowerAt(mouse_position))
+        selected_tower_type = TowerType::None;
 }
 
 Vector2i gameBoard::mouseToTile(Vector2i mouse_pos)
@@ -188,290 +218,196 @@ Vector2i gameBoard::mouseToTile(Vector2i mouse_pos)
     return Vector2i(x, y);
 }
 
-void gameBoard::placeTowerAt(Vector2i mouse_pos)
+Vector2f gameBoard::tileCenter(Vector2i cell)
+{
+    return Vector2f((cell.x + 0.5f) * tile_size, (cell.y + HEADER_HEIGHT + 0.5f) * tile_size);
+}
+
+shared_ptr<defendTower> gameBoard::createTower(TowerType type, Vector2i cell)
+{
+    Vector2f center = tileCenter(cell);
+    const Texture *texture = &tower_textures[type];
+    if (type == TowerType::Normal)
+        return make_shared<normalTower>(center, tile_size, texture);
+    if (type == TowerType::Ice)
+        return make_shared<iceTower>(center, tile_size, texture);
+    return make_shared<bombTower>(center, tile_size, texture);
+}
+
+bool gameBoard::placeTowerAt(Vector2i mouse_pos)
 {
     Vector2i cell = mouseToTile(mouse_pos);
-    int x = cell.x;
-    int y = cell.y;
-    if (selected_tower_type == TowerType::Normal)
-    {
-        auto normal_tower = make_shared<normalTower>(x, y, shared_from_this());
-        towers.push_back(normal_tower);
-    }
-    else if (selected_tower_type == TowerType::Bomb)
-    {
-        auto bomb_tower = make_shared<bombTower>(x, y, shared_from_this());
-        towers.push_back(bomb_tower);
-    }
-    else if (selected_tower_type == TowerType::Ice)
-    {
-        auto ice_tower = make_shared<iceTower>(x, y, shared_from_this());
-        towers.push_back(ice_tower);
-    }
+    int cost = getTowerCost(selected_tower_type);
+    if (!isBuildable(cell.x, cell.y) || coins < cost)
+        return false;
+    towers.push_back(createTower(selected_tower_type, cell));
+    setBuildable(cell.x, cell.y, false);
+    updateCoins(-cost);
+    return true;
 }
 
 void gameBoard::createWindow()
 {
     createMapTexture();
     calculateTileSize();
-    game_window = new RenderWindow(VideoMode(tile_size * (grid_width + RIGHT_SIDE_PANEL_WIDTH), tile_size * (grid_height + HEADER_HEIGHT)), "gameBoard");
-    return;
+    VideoMode mode(tile_size * (grid_width + RIGHT_SIDE_PANEL_WIDTH), tile_size * (grid_height + HEADER_HEIGHT));
+    game_window.create(mode, GAME_TITLE, Style::Titlebar | Style::Close);
+    game_window.setFramerateLimit(FRAME_RATE);
 }
 
 void gameBoard::calculateTileSize()
 {
-    int tile_size_to_fit_height = SCREEN_HEIGHT / (grid_height + HEADER_HEIGHT), tile_size_to_fit_width = SCREEN_WIDTH / (grid_width + RIGHT_SIDE_PANEL_WIDTH);
-    tile_size_to_fit_height >= tile_size_to_fit_width ? tile_size = tile_size_to_fit_width : tile_size = tile_size_to_fit_height;
+    int tile_size_to_fit_height = SCREEN_HEIGHT / (grid_height + HEADER_HEIGHT);
+    int tile_size_to_fit_width = SCREEN_WIDTH / (grid_width + RIGHT_SIDE_PANEL_WIDTH);
+    tile_size = min(tile_size_to_fit_height, tile_size_to_fit_width);
 }
 
 void gameBoard::createMapTexture()
 {
-    if (!deploy_area_texture.loadFromFile(DEPLOYABLE_AREA_TILE_ADDRESS))
-        cerr << "Error: Failed to load deployable area texture!" << endl;
-    if (!move_area_texture.loadFromFile(MOVEABLE_AREA_TILE_ADDRESS))
-        cerr << "Error: Failed to load moveable area texture!" << endl;
-    if (!header_texture.loadFromFile(HEADER_PICTURE_ADDRESS))
-        cerr << "Error: Failed to lead header texture" << endl;
-    if (!right_panel_texture.loadFromFile(RIGHTPANEL_PICTURE_ADDRESS))
-        cerr << "Error: Failed to lead header texture" << endl;
+    loadTexture(deploy_area_texture, DEPLOYABLE_AREA_TILE_ADDRESS);
+    loadTexture(move_area_texture, MOVEABLE_AREA_TILE_ADDRESS);
+    loadTexture(header_texture, HEADER_PICTURE_ADDRESS);
+    loadTexture(right_panel_texture, RIGHTPANEL_PICTURE_ADDRESS);
     map_texture[DEPLOYABLE_AREA] = &deploy_area_texture;
     map_texture[MOVABLE_AREA] = &move_area_texture;
     map_texture[START_POINT] = &move_area_texture;
     map_texture[FINISH_POINT] = &move_area_texture;
-    map_texture[HEADER] = &header_texture;
-    map_texture[RIGHT_PANEL] = &right_panel_texture;
+}
+
+void gameBoard::updateBuyButton(Sprite &button, TowerType type)
+{
+    if (type == selected_tower_type)
+        button.setColor(Color(170, 255, 170));
+    else if (coins >= getTowerCost(type))
+        button.setColor(Color::White);
+    else
+        button.setColor(Color(80, 80, 80));
+}
+
+void gameBoard::drawTowers()
+{
+    for (auto &tower : towers)
+        tower->drawRange(game_window);
+    for (auto &tower : towers)
+        tower->draw(game_window);
 }
 
 void gameBoard::drawWindow()
 {
     for (auto &tile : header_tiles)
-        game_window->draw(tile);
+        game_window.draw(tile);
     for (auto &tile : right_side_tiles)
-        game_window->draw(tile);
-    for (int y = 0; y < grid_height; ++y)
+        game_window.draw(tile);
+    for (int y = 0; y < grid_height; y++)
     {
-        for (int x = 0; x < grid_width; ++x)
+        for (int x = 0; x < grid_width; x++)
         {
-            int tileId = grid[y][x];
-            Texture *texture = map_texture[tileId];
+            Texture *texture = map_texture[grid[y][x]];
             Sprite tile_sprite(*texture);
-            tile_sprite.setTextureRect(IntRect(0, 0, texture->getSize().x, texture->getSize().y));
             tile_sprite.setScale(static_cast<float>(tile_size) / texture->getSize().x, static_cast<float>(tile_size) / texture->getSize().y);
             tile_sprite.setPosition(x * tile_size, (y + HEADER_HEIGHT) * tile_size);
-            game_window->draw(tile_sprite);
+            game_window.draw(tile_sprite);
         }
     }
-    game_window->draw(ice_tower_buy_sprite);
-    game_window->draw(normal_tower_buy_sprite);
-    game_window->draw(bomb_tower_buy_sprite);
-    animated_coin.draw(*game_window);
+    updateBuyButton(normal_tower_buy_sprite, TowerType::Normal);
+    updateBuyButton(ice_tower_buy_sprite, TowerType::Ice);
+    updateBuyButton(bomb_tower_buy_sprite, TowerType::Bomb);
+    game_window.draw(ice_tower_buy_sprite);
+    game_window.draw(normal_tower_buy_sprite);
+    game_window.draw(bomb_tower_buy_sprite);
+    animated_coin.draw(game_window);
+    drawTowers();
 }
 
 Vector2i gameBoard::getStartPoint()
 {
     for (int y = 0; y < grid_height; y++)
         for (int x = 0; x < grid_width; x++)
-        {
             if (grid[y][x] == START_POINT)
                 return Vector2i(x, y);
-        }
-    return {0, 0};
+    return Vector2i(0, 0);
 }
 
 Vector2i gameBoard::getFinishPoint()
 {
     for (int y = 0; y < grid_height; y++)
         for (int x = 0; x < grid_width; x++)
-        {
             if (grid[y][x] == FINISH_POINT)
                 return Vector2i(x, y);
-        }
-    return {0, 0};
+    return Vector2i(0, 0);
 }
 
-void gameBoard::decreseHealth(int damage)
+bool gameBoard::isPathCell(Vector2i cell)
 {
-    health -= damage;
+    if (cell.x < 0 || cell.x >= grid_width || cell.y < 0 || cell.y >= grid_height)
+        return false;
+    return grid[cell.y][cell.x] == MOVABLE_AREA || grid[cell.y][cell.x] == FINISH_POINT;
 }
 
-void gameBoard::findThePath(Vector2i current, Vector2i finish, vector<Vector2i> &path)
+vector<Vector2i> gameBoard::findThePath()
 {
-    if (current == finish)
-        return;
-    else
+    vector<Vector2i> directions = {Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)};
+    Vector2i finish = getFinishPoint();
+    Vector2i previous = getStartPoint();
+    Vector2i current = previous;
+    vector<Vector2i> path = {current};
+    size_t max_length = grid_width * grid_height * directions.size();
+    while (current != finish && path.size() <= max_length)
     {
-        int x = current.x, y = current.y;
-        vector<Vector2i> directions = {
-            {0, 1},  // Down
-            {0, -1}, // Up
-            {1, 0},  // Right
-            {-1, 0}  // Left
-        };
-
-        if (grid[y][x] == START_POINT)
+        Vector2i next = current + (current - previous);
+        if (current == previous || !isPathCell(next))
         {
-            path.clear();
-            if (grid[y + 1][x] == MOVABLE_AREA)
+            next = current;
+            for (auto direction : directions)
             {
-                path.push_back(Vector2i(x, y + 1));
-                findThePath(Vector2i(x, y + 1), finish, path);
-            }
-            else if (grid[y][x + 1] == MOVABLE_AREA)
-            {
-                path.push_back(Vector2i(x + 1, y));
-                findThePath(Vector2i(x + 1, y), finish, path);
-            }
-            else if (grid[y][x - 1] == MOVABLE_AREA)
-            {
-                path.push_back(Vector2i(x - 1, y));
-                findThePath(Vector2i(x - 1, y), finish, path);
-            }
-            else if (grid[y - 1][x] == MOVABLE_AREA)
-            {
-                path.push_back(Vector2i(x, y - 1));
-                findThePath(Vector2i(x, y - 1), finish, path);
-            }
-        }
-        else
-        {
-            int validNeighborCount = 0;
-            for (auto dir : directions)
-            {
-                int newX_check = x + dir.x;
-                int newY_check = y + dir.y;
-                if (newY_check >= 0 && newY_check < grid_height && newX_check >= 0 && newX_check < grid_width &&
-                    (grid[newY_check][newX_check] == MOVABLE_AREA || grid[newY_check][newX_check] == FINISH_POINT))
+                Vector2i neighbor = current + direction;
+                if (neighbor != previous && isPathCell(neighbor))
                 {
-                    validNeighborCount++;
-                }
-            }
-
-            if (validNeighborCount >= 3)
-            {
-                if ((grid[y + 1][x] == MOVABLE_AREA || grid[y + 1][x] == FINISH_POINT) &&
-                    (path.size() >= 2 && path[path.size() - 2] == Vector2i(x, y - 1))) // Corrected: came from (x, y-1)
-                {
-                    path.push_back(Vector2i(x, y + 1));
-                    findThePath(Vector2i(x, y + 1), finish, path);
-                    if (path.back() == finish)
-                        return; // Optimization: if path found, propagate return
-                }
-                // Try Right (if came from Left)
-                else if ((grid[y][x + 1] == MOVABLE_AREA || grid[y][x + 1] == FINISH_POINT) &&
-                         (path.size() >= 2 && path[path.size() - 2] == Vector2i(x - 1, y))) // Corrected
-                {
-                    path.push_back(Vector2i(x + 1, y));
-                    findThePath(Vector2i(x + 1, y), finish, path);
-                    if (path.back() == finish)
-                        return;
-                }
-                // Try Left (if came from Right)
-                else if ((grid[y][x - 1] == MOVABLE_AREA || grid[y][x - 1] == FINISH_POINT) &&
-                         (path.size() >= 2 && path[path.size() - 2] == Vector2i(x + 1, y))) // Corrected
-                {
-                    path.push_back(Vector2i(x - 1, y));
-                    findThePath(Vector2i(x - 1, y), finish, path);
-                    if (path.back() == finish)
-                        return;
-                }
-                // Try Up (if came from Down)
-                else if ((grid[y - 1][x] == MOVABLE_AREA || grid[y - 1][x] == FINISH_POINT) &&
-                         (path.size() >= 2 && path[path.size() - 2] == Vector2i(x, y + 1))) // Corrected
-                {
-                    path.push_back(Vector2i(x, y - 1));
-                    findThePath(Vector2i(x, y - 1), finish, path);
-                    if (path.back() == finish)
-                        return;
-                }
-                // Fallback: if no "straight" moves, try any valid non-backward move (optional, or could be part of the else below)
-                // This part might need more thought if the above strict junction logic leads to dead ends.
-                // For now, if none of the junction conditions met, it will fall through or do nothing here.
-            }
-            else // Non-Junction or Junction fallback
-            {
-                Vector2i next_cell_down(x, y + 1);
-                Vector2i next_cell_right(x + 1, y);
-                Vector2i next_cell_left(x - 1, y);
-                Vector2i next_cell_up(x, y - 1);
-
-                bool can_move_down = (grid[y + 1][x] == MOVABLE_AREA || grid[y + 1][x] == FINISH_POINT);
-                bool can_move_right = (grid[y][x + 1] == MOVABLE_AREA || grid[y][x + 1] == FINISH_POINT);
-                bool can_move_left = (grid[y][x - 1] == MOVABLE_AREA || grid[y][x - 1] == FINISH_POINT);
-                bool can_move_up = (grid[y - 1][x] == MOVABLE_AREA || grid[y - 1][x] == FINISH_POINT);
-
-                // Try Down
-                if (can_move_down && (path.size() < 2 || next_cell_down != path[path.size() - 2]))
-                {
-                    path.push_back(next_cell_down);
-                    findThePath(next_cell_down, finish, path);
-                    if (!path.empty() && path.back() == finish)
-                        return; // if path found
-                    // If your function is void and you don't pop_back, the failed path remains.
-                    // If you want to try other directions from *this* node if this fails,
-                    // you'd need pop_back() here and not use else-if.
-                }
-                // Try Right
-                else if (can_move_right && (path.size() < 2 || next_cell_right != path[path.size() - 2]))
-                {
-                    path.push_back(next_cell_right);
-                    findThePath(next_cell_right, finish, path);
-                    if (!path.empty() && path.back() == finish)
-                        return;
-                }
-                // Try Left
-                else if (can_move_left && (path.size() < 2 || next_cell_left != path[path.size() - 2]))
-                {
-                    path.push_back(next_cell_left);
-                    findThePath(next_cell_left, finish, path);
-                    if (!path.empty() && path.back() == finish)
-                        return;
-                }
-                // Try Up
-                else if (can_move_up && (path.size() < 2 || next_cell_up != path[path.size() - 2]))
-                {
-                    path.push_back(next_cell_up);
-                    findThePath(next_cell_up, finish, path);
-                    if (!path.empty() && path.back() == finish)
-                        return;
+                    next = neighbor;
+                    break;
                 }
             }
         }
+        if (next == current)
+            throw runtime_error("Error: the map has no path from S to F");
+        previous = current;
+        current = next;
+        path.push_back(current);
     }
-    return;
+    if (current != finish)
+        throw runtime_error("Error: the map has no path from S to F");
+    return path;
 }
 
-vector<vector<int>> gameBoard::readGridFromFile(string FileAdress)
+vector<vector<int>> gameBoard::readGridFromFile(const string &file_address)
 {
-    ifstream File(FileAdress);
-    vector<vector<int>> grid;
+    ifstream file(file_address);
+    if (!file)
+        throw runtime_error("Error: cannot open " + file_address);
+    map<char, int> tile_ids = {{'-', DEPLOYABLE_AREA}, {'O', MOVABLE_AREA}, {'S', START_POINT}, {'F', FINISH_POINT}};
+    vector<vector<int>> new_grid;
+    int start_count = 0, finish_count = 0;
     string line;
-    while (getline(File, line))
+    while (getline(file, line))
     {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (line.empty())
+            continue;
         vector<int> row;
-        int tileId;
         for (char c : line)
         {
-            switch (c)
-            {
-            case '-':
-                tileId = DEPLOYABLE_AREA;
-                break;
-            case 'O':
-                tileId = MOVABLE_AREA;
-                break;
-            case 'S':
-                tileId = START_POINT;
-                break;
-            case 'F':
-                tileId = FINISH_POINT;
-                break;
-            default:
-                break;
-            }
-            row.push_back(tileId);
+            if (tile_ids.find(c) == tile_ids.end())
+                throw runtime_error("Error: unknown character in " + file_address);
+            row.push_back(tile_ids[c]);
+            start_count += (c == 'S');
+            finish_count += (c == 'F');
         }
-        grid.push_back(row);
+        if (!new_grid.empty() && row.size() != new_grid[0].size())
+            throw runtime_error("Error: rows of " + file_address + " have different lengths");
+        new_grid.push_back(row);
     }
-    File.close();
-    return grid;
+    if (new_grid.empty() || start_count != 1 || finish_count != 1)
+        throw runtime_error("Error: " + file_address + " needs exactly one S and one F");
+    return new_grid;
 }
