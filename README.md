@@ -62,6 +62,12 @@ Run it from the repo folder, because it reads `grid.txt` and `assets/` from the 
 - `src/waveConfigs.h`: attack plan (structure given by the course)
 - `src/general.h`: game constants and asset paths
 
+## Assets
+
+- Bullet and bomb images (`normalBullet.png`, `iceBullet.png`, `bomb.png`) come from the course's starter files.
+- Font: BigBlue Terminal from Nerd Fonts (SIL Open Font License).
+- The background music was made for this repo.
+
 ## Team
 
 - [mahditaati](https://github.com/mahditaati)
